@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Mona Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Mona Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, monospace;
+
+  --color-foreground: var(--color-neutral-100);
+  --color-foreground-secondary: var(--color-neutral-300);
+  --color-foreground-muted: var(--color-neutral-400);
+  --color-foreground-subtle: oklch(0.68 0 0);
+  --color-foreground-inverted: var(--color-neutral-950);
+  --color-foreground-inverted-hover: var(--color-neutral-200);
+  --color-surface: var(--color-neutral-900);
+  --color-negative: var(--color-rose-300);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  --text-sm: 0.875rem;
+  --text-sm--line-height: calc(1.25 / 0.875);
+  --text-base: 1rem;
+  --text-base--line-height: calc(1.5 / 1);
+  --text-lg: 1.125rem;
+  --text-lg--line-height: calc(1.75 / 1.125);
+  --text-xl: 1.25rem;
+  --text-xl--line-height: calc(1.75 / 1.25);
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: calc(2 / 1.5);
+  --text-3xl: 2rem;
+  --text-3xl--line-height: calc(2.5 / 2);
+}
+
+html,
+body {
+  overflow-x: clip;
+}
