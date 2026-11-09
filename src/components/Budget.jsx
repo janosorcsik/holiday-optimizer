@@ -1,5 +1,5 @@
 import { useState } from "react";
-import Chip from "./Chip.jsx";
+
 import { fieldClass } from "./controls.js";
 
 export const BUDGET_MAX = 45;
@@ -57,40 +57,43 @@ export default function Budget({
   monthLimit,
   onMaxPerMonth,
 }) {
+  const planable = Math.max(0, stats.planned + stats.remaining);
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <label className="flex items-center gap-2 text-sm text-foreground-secondary">
-        Éves szabi
+    <div className="flex flex-col gap-3">
+      <label className="flex items-center justify-between gap-4">
+        Hány nap szabid van idén?
         <NumberField
           value={budget}
           min={0}
           max={BUDGET_MAX}
           onChange={(value) => onChange(value ?? 0)}
         />
-        nap
       </label>
-      <label className="flex items-center gap-2 text-sm text-foreground-secondary">
-        Havonta legfeljebb
+      <label className="flex items-center justify-between gap-4">
+        <span>
+          Egy hónapban legfeljebb
+          <span className="block text-sm text-foreground-secondary">
+            Üresen hagyva nincs korlát.
+          </span>
+        </span>
         <NumberField
           value={maxPerMonth}
           min={1}
           max={monthLimit}
-          placeholder="nincs"
+          placeholder="—"
           allowEmpty
           onChange={onMaxPerMonth}
         />
-        nap
       </label>
-      <div className="flex flex-wrap gap-2">
-        <Chip label="kivett" value={stats.booked} />
-        <Chip
-          label="tervezhető"
-          value={Math.max(0, stats.planned + stats.remaining)}
-        />
+      <p className="text-sm text-foreground-secondary">
+        Kivettél {stats.booked} napot, még {planable} tervezhető.
         {stats.booked > budget && (
-          <Chip label="túllépve" value={stats.booked - budget} tone="bad" />
+          <span className="text-negative">
+            {" "}
+            A kereted {stats.booked - budget} nappal túl van lépve.
+          </span>
         )}
-      </div>
+      </p>
     </div>
   );
 }

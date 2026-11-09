@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { buildCalendar } from "./calendar/buildCalendar.js";
 import { useOptimizer } from "./optimizer/useOptimizer.js";
 import { STRATEGIES } from "./optimizer/strategies.js";
@@ -11,7 +11,11 @@ import WorkCalendarEditor from "./components/DayList.jsx";
 import YearCalendar from "./components/YearCalendar.jsx";
 import Legend from "./components/Legend.jsx";
 import { Stats, BreakTable } from "./components/Results.jsx";
+import { buttonClass } from "./components/controls.js";
 import StrategyPicker from "./components/StrategyPicker.jsx";
+
+const disabledClass =
+  "disabled:cursor-not-allowed disabled:text-foreground-subtle disabled:inset-ring-foreground/10";
 
 const thisYear = new Date().getFullYear();
 const YEARS = [thisYear, thisYear + 1].map((y) => ({
@@ -88,30 +92,31 @@ export default function App() {
       planned.has(d.date) && !d.isOff && !d.pto ? { ...d, planned: true } : d,
     );
   }, [calendar, result.days]);
-  const hasMarks = plan.pto.length > 0;
+  const hasMarks = calendar.some((d) => d.pto);
+  const [undo, setUndo] = useState(null);
+  const canUndo = undo !== null && undo.year === year && !hasMarks;
 
   return (
-    <div className="min-h-dvh lg:flex">
-      <aside className="scrollbar-thin border-b border-white/10 px-4 py-8 lg:sticky lg:top-0 lg:h-dvh lg:w-96 lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-b-0 lg:px-6 lg:py-10">
-        <h1 className="font-display text-2xl font-bold tracking-tight text-balance text-foreground">
-          Szabioptimalizáló
-        </h1>
-        <p className="mt-1 text-sm text-foreground-subtle">
-          Ünnepek, ledolgozós szombatok, kivett szabik.
-        </p>
+    <div className="mx-auto flex max-w-7xl flex-col gap-12 px-4 py-12 lg:px-8">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-2xl font-bold">Szabioptimalizáló</h1>
+          <p className="mt-1 text-foreground-secondary">
+            Hol érdemes kivenni a szabadnapokat, hogy a lehető leghosszabb
+            szünetet kapd?
+          </p>
+        </div>
+        <Segmented
+          label="Év"
+          value={year}
+          options={YEARS}
+          onChange={(value) => dispatch({ type: "year", year: value })}
+        />
+      </header>
 
-        <div className="mt-6 flex flex-col gap-8">
-          <Section title="Év" aside={null}>
-            <Segmented
-              id="year"
-              label="Év"
-              value={year}
-              options={YEARS}
-              onChange={(value) => dispatch({ type: "year", year: value })}
-            />
-          </Section>
-
-          <Section title="Keret">
+      <div className="flex flex-col gap-12 lg:flex-row lg:items-start">
+        <aside className="flex flex-col gap-10 lg:w-80 lg:shrink-0">
+          <Section title="Mennyi szabid van?">
             <Budget
               monthLimit={monthLimit}
               budget={budget}
@@ -123,57 +128,76 @@ export default function App() {
               }
             />
           </Section>
-
-          <Section
-            title="Stratégia"
-            aside={
-              <span className="text-xs text-foreground-subtle">
-                plusz szabadnap
-              </span>
-            }
-          >
+          <Section title="Hogyan szeretnéd kivenni?">
             <StrategyPicker
               value={plan.strategy}
               stats={strategyStats}
               onChange={(value) => dispatch({ type: "strategy", value })}
             />
           </Section>
+        </aside>
 
-          <Section title="Munkarend">
+        <main
+          aria-busy={pending}
+          className="flex min-w-0 flex-1 flex-col gap-12"
+        >
+          <Section
+            title={`${year} naptár`}
+            aside={
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={!canUndo}
+                  onClick={() => dispatch({ type: "setPto", pto: undo.pto })}
+                  className={`${buttonClass} ${disabledClass}`}
+                >
+                  Visszavonás
+                </button>
+                <button
+                  type="button"
+                  disabled={!hasMarks}
+                  onClick={() => {
+                    setUndo({ year, pto: plan.pto });
+                    dispatch({ type: "clearPto" });
+                  }}
+                  className={`${buttonClass} ${disabledClass}`}
+                >
+                  Jelölések törlése
+                </button>
+              </div>
+            }
+          >
+            <Legend />
+            <YearCalendar
+              days={days}
+              today={today}
+              onToggle={(date) => dispatch({ type: "togglePto", date })}
+            />
+          </Section>
+
+          <Section
+            title="Szünetek"
+            aside={
+              <span role="status" className="text-foreground-secondary">
+                {pending ? "Számolás…" : ""}
+              </span>
+            }
+          >
+            <div className="flex flex-col gap-6">
+              <Stats stats={result.stats} />
+              {results && <BreakTable breaks={result.breaks} />}
+            </div>
+          </Section>
+
+          <Section title="Munkarend módosítása">
+            <p className="mb-6 text-foreground-secondary">
+              Ledolgozós szombatok és áthelyezett pihenőnapok. Az optimalizáló
+              ezeket is figyelembe veszi.
+            </p>
             <WorkCalendarEditor year={year} plan={plan} dispatch={dispatch} />
           </Section>
-        </div>
-      </aside>
-
-      <main
-        aria-busy={pending}
-        className="min-w-0 flex-1 px-(--page-px) py-8 transition-opacity duration-150 ease-out [--page-px:--spacing(4)] aria-busy:opacity-60 aria-busy:delay-200 lg:py-10 lg:[--page-px:--spacing(10)]"
-      >
-        <Stats stats={result.stats} />
-        <div className="mt-8 mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <p className="text-sm text-foreground-subtle">
-            Kattints egy munkanapra, ha már kivetted szabinak.
-          </p>
-          {hasMarks && (
-            <button
-              type="button"
-              onClick={() => dispatch({ type: "clearPto" })}
-              className="text-sm text-foreground-muted underline-offset-4 transition-colors duration-150 ease-out hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
-            >
-              Jelölések törlése
-            </button>
-          )}
-        </div>
-        <Legend />
-        <YearCalendar
-          days={days}
-          today={today}
-          onToggle={(date) => dispatch({ type: "togglePto", date })}
-        />
-        <div className="mt-8">
-          <BreakTable breaks={result.breaks} />
-        </div>
-      </main>
+        </main>
+      </div>
     </div>
   );
 }

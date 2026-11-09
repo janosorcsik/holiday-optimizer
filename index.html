@@ -1,9 +1,18 @@
 <!doctype html>
-<html lang="hu" class="scroll-pt-16 bg-neutral-950 scheme-dark">
+<html lang="hu" class="scroll-pt-16 bg-background">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0a0a0a" />
+    <meta
+      name="theme-color"
+      content="#ffffff"
+      media="(prefers-color-scheme: light)"
+    />
+    <meta
+      name="theme-color"
+      content="#1c1c1e"
+      media="(prefers-color-scheme: dark)"
+    />
     <meta
       name="description"
       content="Szabadságok optimalizálása a magyar munkarend szerint: ünnepek, ledolgozós szombatok, kivett szabik."
@@ -11,9 +20,7 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Szabioptimalizáló</title>
   </head>
-  <body
-    class="bg-neutral-950 text-neutral-100 antialiased selection:bg-white/20"
-  >
+  <body class="bg-background text-foreground antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

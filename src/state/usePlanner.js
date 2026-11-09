@@ -37,18 +37,24 @@ export function reducer(state, action) {
           ? without(plan.pto, action.date)
           : sortUnique([...plan.pto, action.date]),
       });
+    case "setPto":
+      return update({ pto: sortUnique(action.pto) });
     case "clearPto":
       return update({ pto: [] });
     case "addWorkingSaturday":
       return update({
         workingSaturdays: sortUnique([...plan.workingSaturdays, action.date]),
+        restDays: without(plan.restDays, action.date),
       });
     case "removeWorkingSaturday":
       return update({
         workingSaturdays: without(plan.workingSaturdays, action.date),
       });
     case "addRestDay":
-      return update({ restDays: sortUnique([...plan.restDays, action.date]) });
+      return update({
+        restDays: sortUnique([...plan.restDays, action.date]),
+        workingSaturdays: without(plan.workingSaturdays, action.date),
+      });
     case "removeRestDay":
       return update({ restDays: without(plan.restDays, action.date) });
     default:

@@ -54,4 +54,20 @@ describe("reducer", () => {
     expect(state.plans[2026].budget).toBe(25);
     expect(state.plans[2027]).toBeUndefined();
   });
+
+  it("egy nap nem lehet egyszerre ledolgozós szombat és pihenőnap", () => {
+    const sat = "2026-03-14";
+    const a = run(
+      { type: "addWorkingSaturday", date: sat },
+      { type: "addRestDay", date: sat },
+    );
+    expect(a.restDays).toContain(sat);
+    expect(a.workingSaturdays).not.toContain(sat);
+    const b = run(
+      { type: "addRestDay", date: sat },
+      { type: "addWorkingSaturday", date: sat },
+    );
+    expect(b.workingSaturdays).toContain(sat);
+    expect(b.restDays).not.toContain(sat);
+  });
 });

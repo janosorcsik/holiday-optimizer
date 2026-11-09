@@ -5,7 +5,7 @@ const OVERFLOW_SLOPE = 0.5;
  * Egy összefüggő szabadnap-blokk értéke a hosszából. A célsávon belül
  * bónuszt kap, a sáv felett lassabban nő.
  */
-export function runValue(len, { min, max, bonus }) {
+function runValue(len, { min, max, bonus }) {
   if (len <= 0) return 0;
   if (len < min) return len;
   if (len <= max) return len + bonus;

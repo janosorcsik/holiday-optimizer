@@ -1,21 +1,24 @@
 const ITEMS = [
-  ["bg-white/5", "Hétvége"],
-  ["bg-amber-500/15 inset-ring inset-ring-amber-400/40", "Ünnep"],
-  ["inset-ring-2 inset-ring-amber-400/50", "Pihenőnap"],
-  ["bg-rose-500/10 inset-ring-2 inset-ring-rose-400/70", "Ledolgozós szombat"],
-  ["bg-emerald-500/15 inset-ring inset-ring-emerald-400/40", "Kivett szabi"],
-  ["bg-blue-500/15 inset-ring-2 inset-ring-blue-400/60", "Javasolt szabi"],
+  ["bg-fill", "Hétvége"],
+  ["bg-sys-orange/20", "Ünnep"],
+  ["inset-ring-2 inset-ring-sys-orange/60", "Pihenőnap"],
+  ["bg-sys-red/15 inset-ring-2 inset-ring-sys-red/60", "Ledolgozós szombat"],
+  ["bg-sys-green", "Kivett szabi"],
+  ["bg-sys-blue/20", "Javasolt szabi"],
 ];
 
 export default function Legend() {
   return (
-    <ul className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1">
+    <ul className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2">
       {ITEMS.map(([swatch, label]) => (
         <li
           key={label}
-          className="flex items-center gap-1.5 text-xs text-foreground-subtle"
+          className="flex items-center gap-1.5 text-sm text-foreground-secondary"
         >
-          <span className={`inline-block size-3 rounded-sm ${swatch}`} />
+          <span
+            aria-hidden="true"
+            className={`inline-block size-4 ${swatch.includes("rounded-full") ? "" : "rounded-xs"} ${swatch}`}
+          />
           {label}
         </li>
       ))}

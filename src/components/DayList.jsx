@@ -28,24 +28,37 @@ function DayList({
   const iso = isoOf(year, month, day);
   const notSaturday = saturdayOnly && iso !== null && weekday(iso) !== 6;
   const valid = iso !== null && !notSaturday;
+  const filled = month !== "" && day !== "";
+  const hint = notSaturday
+    ? "Csak szombati dátum adható meg."
+    : filled && iso === null
+      ? "Ilyen dátum nincs ebben az évben."
+      : month === "" && day === ""
+        ? "Add meg a hónapot és a napot."
+        : !filled
+          ? month === ""
+            ? "Add meg a hónapot is."
+            : "Add meg a napot is."
+          : "";
+  const isError = filled && !valid;
   return (
     <div>
-      <h4 className="text-sm font-medium text-foreground-secondary">{title}</h4>
-      <ul className="mt-2 flex min-h-8 flex-wrap gap-2">
+      <h3 className="text-base font-medium">{title}</h3>
+      <ul className="mt-3 flex min-h-9 flex-wrap gap-2">
         {dates.length === 0 && (
-          <li className="py-1 text-xs text-foreground-subtle">Nincs</li>
+          <li className="py-1 text-sm text-foreground-secondary">Nincs</li>
         )}
         {dates.map((d) => (
           <li
             key={d}
-            className="flex items-center gap-1 rounded-lg bg-white/5 py-1 pr-1 pl-2.5 text-xs text-foreground tabular-nums"
+            className="flex items-center gap-1 rounded-lg bg-fill py-1 pr-1 pl-2.5 text-sm text-foreground tabular-nums"
           >
             {formatShort(d)}
             <button
               type="button"
               aria-label={`${formatShort(d)} törlése`}
               onClick={() => onRemove(d)}
-              className="flex size-6 items-center justify-center rounded-md text-foreground-subtle transition-[color,background-color] duration-150 ease-out hover:bg-white/10 hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground"
+              className="flex size-9 items-center justify-center rounded-md text-foreground-subtle transition-[color,background-color] duration-150 ease-out hover:bg-fill-strong hover:text-foreground focus-visible:outline-2 focus-visible:outline-sys-blue"
             >
               ×
             </button>
@@ -53,7 +66,7 @@ function DayList({
         ))}
       </ul>
       <form
-        className="mt-2 flex gap-2"
+        className="mt-3 flex gap-3"
         onSubmit={(e) => {
           e.preventDefault();
           if (!valid) return;
@@ -89,23 +102,24 @@ function DayList({
         <button
           type="submit"
           disabled={!valid}
-          className={`${buttonClass} disabled:opacity-35`}
+          className={`${buttonClass} bg-sys-blue text-white inset-ring-0 hover:text-white hover:opacity-90 disabled:bg-fill-strong disabled:text-foreground-secondary disabled:opacity-60`}
         >
           Hozzáadás
         </button>
       </form>
-      {notSaturday && (
-        <p className="mt-2 text-xs text-negative">
-          Csak szombati dátum adható meg.
-        </p>
-      )}
+      <p
+        role={isError ? "alert" : undefined}
+        className={`mt-2 min-h-5 text-sm ${isError ? "text-negative" : "text-foreground-secondary"}`}
+      >
+        {hint}
+      </p>
     </div>
   );
 }
 
 export default function WorkCalendarEditor({ year, plan, dispatch }) {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="grid gap-8 md:grid-cols-2">
       <DayList
         title="Ledolgozós szombatok"
         dates={plan.workingSaturdays}
