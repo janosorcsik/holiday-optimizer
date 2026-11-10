@@ -9,6 +9,9 @@ const workCalendar = {
   },
 };
 
+/** Van-e az évre beépített rendelet szerinti munkarend. */
+export const hasWorkCalendar = (year) => Object.hasOwn(workCalendar, year);
+
 export function getWorkCalendar(year) {
   const entry = workCalendar[year];
   return {

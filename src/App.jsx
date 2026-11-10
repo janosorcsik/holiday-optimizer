@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { buildCalendar } from "./calendar/buildCalendar.js";
+import { hasWorkCalendar } from "./data/hu/workCalendar.js";
 import { useOptimizer } from "./optimizer/useOptimizer.js";
-import { STRATEGIES } from "./optimizer/strategies.js";
+import { usableStrategy } from "./optimizer/strategies.js";
 import { usePlanner } from "./state/usePlanner.js";
 import { todayIso } from "./lib/date.js";
 import Section from "./components/Section.jsx";
@@ -17,23 +18,21 @@ import StrategyPicker from "./components/StrategyPicker.jsx";
 const disabledClass =
   "disabled:cursor-not-allowed disabled:text-foreground-subtle disabled:inset-ring-foreground/10";
 
+/** Ennyi napot lát az optimalizáló a szomszédos évekből. */
+const CONTEXT_DAYS = 14;
+
+const NO_DAYS = [];
+
 const thisYear = new Date().getFullYear();
-const YEARS = [thisYear, thisYear + 1].map((y) => ({
+const YEAR_VALUES = [thisYear, thisYear + 1];
+const YEARS = YEAR_VALUES.map((y) => ({
   value: y,
   label: String(y),
 }));
 
-const emptyStats = (budget) => ({
-  totalDaysOff: 0,
-  breaks: 0,
-  gain: 0,
-  booked: 0,
-  planned: 0,
-  remaining: budget,
-});
-
 export default function App() {
-  const { year, plan, dispatch } = usePlanner(thisYear);
+  const { year, strategy, maxPerMonth, plan, previous, next, dispatch } =
+    usePlanner(thisYear, YEAR_VALUES);
   const today = todayIso();
 
   const calendar = useMemo(
@@ -45,6 +44,14 @@ export default function App() {
       }),
     [year, plan.workingSaturdays, plan.restDays, plan.pto],
   );
+  const before = useMemo(
+    () => buildCalendar(year - 1, previous).slice(-CONTEXT_DAYS),
+    [year, previous],
+  );
+  const after = useMemo(
+    () => buildCalendar(year + 1, next).slice(0, CONTEXT_DAYS),
+    [year, next],
+  );
 
   const monthLimit = useMemo(() => {
     const counts = new Array(12).fill(0);
@@ -55,46 +62,54 @@ export default function App() {
   }, [calendar]);
 
   const budget = Math.min(plan.budget, BUDGET_MAX);
-  const maxPerMonth =
-    plan.maxPerMonth === null ? null : Math.min(plan.maxPerMonth, monthLimit);
+  const monthCap =
+    maxPerMonth === null ? null : Math.min(maxPerMonth, monthLimit);
 
   const params = useMemo(
     () => ({
       days: calendar,
+      before,
+      after,
       budget,
       today,
-      maxPerMonth,
+      maxPerMonth: monthCap,
     }),
-    [calendar, budget, today, maxPerMonth],
+    [calendar, before, after, budget, today, monthCap],
   );
-  const { results, pending } = useOptimizer(params);
+  const { results, pending, failed } = useOptimizer(params);
 
-  const result = results?.[plan.strategy] ?? {
-    days: calendar,
-    breaks: [],
-    stats: emptyStats(budget),
-  };
-  const strategyStats = useMemo(
-    () =>
-      Object.fromEntries(
-        Object.keys(STRATEGIES).map((key) => [
-          key,
-          results?.[key]?.stats ?? emptyStats(budget),
-        ]),
-      ),
-    [results, budget],
-  );
+  const active = usableStrategy(results, strategy);
+  const result = results?.[active] ?? null;
   const days = useMemo(() => {
+    if (!result) return calendar;
     const planned = new Set(
       result.days.filter((d) => d.planned).map((d) => d.date),
     );
     return calendar.map((d) =>
       planned.has(d.date) && !d.isOff && !d.pto ? { ...d, planned: true } : d,
     );
-  }, [calendar, result.days]);
-  const hasMarks = calendar.some((d) => d.pto);
+  }, [calendar, result]);
+  // Az évhatáron átnyúló szünet szomszéd évi napjai, hogy a naptárban is látsszanak.
+  const leading = useMemo(() => {
+    const first = result?.breaks.find((b) => b.earlier > 0);
+    return first && first.start.startsWith(`${year - 1}-`)
+      ? before.slice(-first.earlier)
+      : NO_DAYS;
+  }, [result, before, year]);
+  const trailing = useMemo(() => {
+    const last = result?.breaks.find((b) => b.later > 0);
+    return last && last.end.startsWith(`${year + 1}-`)
+      ? after.slice(0, last.later)
+      : NO_DAYS;
+  }, [result, after, year]);
+  const booked = plan.pto.length;
+  const hasMarks = booked > 0;
   const [undo, setUndo] = useState(null);
   const canUndo = undo !== null && undo.year === year && !hasMarks;
+  const onToggle = useCallback(
+    (date) => dispatch({ type: "togglePto", date }),
+    [dispatch],
+  );
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-12 px-4 py-12 lg:px-8">
@@ -120,9 +135,9 @@ export default function App() {
             <Budget
               monthLimit={monthLimit}
               budget={budget}
-              stats={result.stats}
+              booked={booked}
               onChange={(value) => dispatch({ type: "budget", value })}
-              maxPerMonth={maxPerMonth}
+              maxPerMonth={monthCap}
               onMaxPerMonth={(value) =>
                 dispatch({ type: "maxPerMonth", value })
               }
@@ -130,8 +145,8 @@ export default function App() {
           </Section>
           <Section title="Hogyan szeretnéd kivenni?">
             <StrategyPicker
-              value={plan.strategy}
-              stats={strategyStats}
+              value={active}
+              results={results}
               onChange={(value) => dispatch({ type: "strategy", value })}
             />
           </Section>
@@ -169,9 +184,12 @@ export default function App() {
           >
             <Legend />
             <YearCalendar
+              year={year}
               days={days}
+              leading={leading}
+              trailing={trailing}
               today={today}
-              onToggle={(date) => dispatch({ type: "togglePto", date })}
+              onToggle={onToggle}
             />
           </Section>
 
@@ -183,18 +201,34 @@ export default function App() {
               </span>
             }
           >
-            <div className="flex flex-col gap-6">
-              <Stats stats={result.stats} />
-              {results && <BreakTable breaks={result.breaks} />}
-            </div>
+            {failed && (
+              <p role="alert" className="text-negative">
+                A számolás nem sikerült. Próbáld kisebb kerettel vagy havi
+                korlát nélkül.
+              </p>
+            )}
+            {result && (
+              <div className="flex flex-col gap-6">
+                <Stats stats={result.stats} />
+                <BreakTable breaks={result.breaks} />
+              </div>
+            )}
           </Section>
 
           <Section title="Munkarend módosítása">
             <p className="mb-6 text-foreground-secondary">
               Ledolgozós szombatok és áthelyezett pihenőnapok. Az optimalizáló
-              ezeket is figyelembe veszi.
+              ezeket is figyelembe veszi.{" "}
+              {hasWorkCalendar(year)
+                ? `A ${year}. évi munkarend-rendelet napjai előre be vannak töltve.`
+                : `${year}-re nincs beépített munkarend-rendelet: ha lesz áthelyezett munkanap, itt tudod megadni.`}
             </p>
-            <WorkCalendarEditor year={year} plan={plan} dispatch={dispatch} />
+            <WorkCalendarEditor
+              year={year}
+              plan={plan}
+              calendar={calendar}
+              dispatch={dispatch}
+            />
           </Section>
         </main>
       </div>

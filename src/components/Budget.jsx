@@ -51,13 +51,13 @@ function NumberField({
 
 export default function Budget({
   budget,
-  stats,
+  booked,
   onChange,
   maxPerMonth,
   monthLimit,
   onMaxPerMonth,
 }) {
-  const planable = Math.max(0, stats.planned + stats.remaining);
+  const planable = Math.max(0, budget - booked);
   return (
     <div className="flex flex-col gap-3">
       <label className="flex items-center justify-between gap-4">
@@ -86,11 +86,11 @@ export default function Budget({
         />
       </label>
       <p className="text-sm text-foreground-secondary">
-        Kivettél {stats.booked} napot, még {planable} tervezhető.
-        {stats.booked > budget && (
+        Kivettél {booked} napot, még {planable} tervezhető.
+        {booked > budget && (
           <span className="text-negative">
             {" "}
-            A kereted {stats.booked - budget} nappal túl van lépve.
+            A kereted {booked - budget} nappal túl van lépve.
           </span>
         )}
       </p>

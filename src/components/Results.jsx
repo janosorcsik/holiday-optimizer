@@ -61,13 +61,25 @@ export function BreakTable({ breaks }) {
               <td className="py-3 pr-4 text-foreground-secondary">
                 {b.labels.length > 0 ? b.labels.join(", ") : "–"}
               </td>
-              <td className="py-3 pr-4 text-right text-foreground tabular-nums">
+              <td className="py-3 pr-4 text-right whitespace-nowrap text-foreground tabular-nums">
                 {b.length}
+                {b.earlier > 0 && (
+                  <span className="text-foreground-secondary">
+                    {" "}
+                    (+{b.earlier} {b.start.slice(0, 4)} végén)
+                  </span>
+                )}
+                {b.later > 0 && (
+                  <span className="text-foreground-secondary">
+                    {" "}
+                    (+{b.later} {b.end.slice(0, 4)} elején)
+                  </span>
+                )}
               </td>
               <td className="py-3 pr-4 text-right whitespace-nowrap text-foreground tabular-nums">
                 {b.pto}
                 {b.planned > 0 && b.planned < b.pto && (
-                  <span className="text-foreground-subtle">
+                  <span className="text-foreground-secondary">
                     {" "}
                     ({b.planned} javasolt)
                   </span>
