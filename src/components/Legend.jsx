@@ -17,7 +17,7 @@ export default function Legend() {
         >
           <span
             aria-hidden="true"
-            className={`inline-block size-4 ${swatch.includes("rounded-full") ? "" : "rounded-xs"} ${swatch}`}
+            className={`inline-block size-4 rounded-xs ${swatch}`}
           />
           {label}
         </li>

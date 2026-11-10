@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { formatShort, pad, parseIso, toIso, weekday } from "../lib/date.js";
 import { buttonClass, fieldClass } from "./controls.js";
 
@@ -12,25 +12,20 @@ function isoOf(year, month, day) {
   return toIso(parseIso(iso)) === iso ? iso : null;
 }
 
+const DUPLICATE = "Ez a nap már szerepel a listában.";
+
 /**
- * @param {{ title: string, dates: string[], year: number, saturdayOnly?: boolean, onAdd: (date: string) => void, onRemove: (date: string) => void }} props
+ * @param {{ title: string, dates: string[], year: number, check: (date: string) => string | null, onAdd: (date: string) => void, onRemove: (date: string) => void }} props
  */
-function DayList({
-  title,
-  dates,
-  year,
-  saturdayOnly = false,
-  onAdd,
-  onRemove,
-}) {
+function DayList({ title, dates, year, check, onAdd, onRemove }) {
   const [month, setMonth] = useState("");
   const [day, setDay] = useState("");
   const iso = isoOf(year, month, day);
-  const notSaturday = saturdayOnly && iso !== null && weekday(iso) !== 6;
-  const valid = iso !== null && !notSaturday;
+  const problem = iso === null ? null : check(iso);
+  const valid = iso !== null && problem === null;
   const filled = month !== "" && day !== "";
-  const hint = notSaturday
-    ? "Csak szombati dátum adható meg."
+  const hint = problem
+    ? problem
     : filled && iso === null
       ? "Ilyen dátum nincs ebben az évben."
       : month === "" && day === ""
@@ -58,7 +53,7 @@ function DayList({
               type="button"
               aria-label={`${formatShort(d)} törlése`}
               onClick={() => onRemove(d)}
-              className="flex size-9 items-center justify-center rounded-md text-foreground-subtle transition-[color,background-color] duration-150 ease-out hover:bg-fill-strong hover:text-foreground focus-visible:outline-2 focus-visible:outline-sys-blue"
+              className="flex size-9 items-center justify-center rounded-md text-foreground-secondary transition-colors duration-150 ease-out hover:bg-fill-strong hover:text-foreground focus-visible:outline-2 focus-visible:outline-sys-blue"
             >
               ×
             </button>
@@ -79,7 +74,7 @@ function DayList({
           type="number"
           inputMode="numeric"
           aria-label={`${title}: hónap`}
-          aria-invalid={notSaturday || undefined}
+          aria-invalid={isError || undefined}
           placeholder="hó"
           min={1}
           max={12}
@@ -91,7 +86,7 @@ function DayList({
           type="number"
           inputMode="numeric"
           aria-label={`${title}: nap`}
-          aria-invalid={notSaturday || undefined}
+          aria-invalid={isError || undefined}
           placeholder="nap"
           min={1}
           max={31}
@@ -102,7 +97,7 @@ function DayList({
         <button
           type="submit"
           disabled={!valid}
-          className={`${buttonClass} bg-sys-blue text-white inset-ring-0 hover:text-white hover:opacity-90 disabled:bg-fill-strong disabled:text-foreground-secondary disabled:opacity-60`}
+          className={`${buttonClass} bg-sys-blue-solid text-white inset-ring-0 hover:text-white hover:opacity-90 disabled:bg-fill-strong disabled:text-foreground-secondary disabled:opacity-60`}
         >
           Hozzáadás
         </button>
@@ -117,14 +112,34 @@ function DayList({
   );
 }
 
-export default function WorkCalendarEditor({ year, plan, dispatch }) {
+export default function WorkCalendarEditor({ year, plan, calendar, dispatch }) {
+  const holidays = useMemo(
+    () =>
+      new Set(calendar.filter((d) => d.kind === "holiday").map((d) => d.date)),
+    [calendar],
+  );
+  const checkWorkingSaturday = (iso) => {
+    if (plan.workingSaturdays.includes(iso)) return DUPLICATE;
+    if (weekday(iso) !== 6) return "Csak szombati dátum adható meg.";
+    if (holidays.has(iso)) return "Ez a szombat ünnepnap, nem lehet munkanap.";
+    return null;
+  };
+  const checkRestDay = (iso) => {
+    if (plan.restDays.includes(iso)) return DUPLICATE;
+    if (plan.workingSaturdays.includes(iso))
+      return "Ez a nap ledolgozós szombat, előbb töröld onnan.";
+    if (holidays.has(iso)) return "Ez a nap ünnepnap, eleve szabad.";
+    if (weekday(iso) === 0 || weekday(iso) === 6)
+      return "Ez a nap hétvége, eleve szabad.";
+    return null;
+  };
   return (
     <div className="grid gap-8 md:grid-cols-2">
       <DayList
         title="Ledolgozós szombatok"
         dates={plan.workingSaturdays}
         year={year}
-        saturdayOnly
+        check={checkWorkingSaturday}
         onAdd={(date) => dispatch({ type: "addWorkingSaturday", date })}
         onRemove={(date) => dispatch({ type: "removeWorkingSaturday", date })}
       />
@@ -132,6 +147,7 @@ export default function WorkCalendarEditor({ year, plan, dispatch }) {
         title="Áthelyezett pihenőnapok"
         dates={plan.restDays}
         year={year}
+        check={checkRestDay}
         onAdd={(date) => dispatch({ type: "addRestDay", date })}
         onRemove={(date) => dispatch({ type: "removeRestDay", date })}
       />

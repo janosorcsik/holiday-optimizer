@@ -1,9 +1,10 @@
+import { memo } from "react";
 import { cn } from "../lib/cn.js";
 import { describeDay } from "../lib/describeDay.js";
 
 function tone(day) {
-  if (day.pto) return "bg-sys-green text-white font-semibold";
-  if (day.planned) return "bg-sys-blue/20 text-sys-blue font-semibold";
+  if (day.pto) return "bg-sys-green text-background font-semibold";
+  if (day.planned) return "bg-sys-blue/20 text-sys-blue-text font-semibold";
   switch (day.kind) {
     case "holiday":
       return "bg-sys-orange/20 text-sys-orange font-semibold";
@@ -18,27 +19,14 @@ function tone(day) {
   }
 }
 
-export default function DayCell({
-  day,
-  today,
-  onToggle,
-  onInspect,
-  joinPrev,
-  joinNext,
-}) {
+/** A kattintást, a fókuszt és a billentyűket a YearCalendar kezeli a data-date alapján. */
+function DayCell({ day, today, outside, tabbable, joinPrev, joinNext }) {
   const clickable = !day.isOff;
-  const cls = cn(
-    "flex size-full items-center justify-center text-xs tabular-nums transition-[color,background-color,box-shadow,scale] duration-150 ease-out",
-    tone(day),
+  const rounding = cn(
     joinPrev ? "rounded-l-none" : "rounded-l-lg",
     joinNext ? "rounded-r-none" : "rounded-r-lg",
-    day.date < today && !day.pto && !day.planned && "text-foreground-secondary",
-    day.date === today && "font-bold underline underline-offset-4",
-    clickable &&
-      "cursor-pointer hover:bg-fill-strong focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sys-blue",
   );
-  const text = Number(day.date.slice(8));
-  const cell = (inner) => (
+  return (
     <div
       className={cn(
         "aspect-square min-h-8 py-0.5",
@@ -46,36 +34,43 @@ export default function DayCell({
         joinNext ? "pr-0" : "pr-0.5",
       )}
     >
-      {inner}
+      {outside ? (
+        <span
+          title={describeDay(day)}
+          className={cn(
+            "flex size-full items-center justify-center text-xs tabular-nums opacity-60",
+            tone(day),
+            rounding,
+          )}
+        >
+          {Number(day.date.slice(8))}
+        </span>
+      ) : (
+        <button
+          type="button"
+          data-date={day.date}
+          tabIndex={tabbable ? 0 : -1}
+          aria-label={describeDay(day)}
+          aria-current={day.date === today ? "date" : undefined}
+          aria-pressed={clickable ? Boolean(day.pto) : undefined}
+          aria-disabled={clickable ? undefined : "true"}
+          className={cn(
+            "flex size-full cursor-default items-center justify-center text-xs tabular-nums transition-[color,background-color,box-shadow] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sys-blue",
+            tone(day),
+            rounding,
+            day.date < today &&
+              !day.pto &&
+              !day.planned &&
+              "text-foreground-secondary",
+            day.date === today && "font-bold underline underline-offset-4",
+            clickable && "cursor-pointer hover:bg-fill-strong",
+          )}
+        >
+          {Number(day.date.slice(8))}
+        </button>
+      )}
     </div>
   );
-  if (!clickable)
-    return cell(
-      <div
-        className={cls}
-        onMouseEnter={() => onInspect(day)}
-        onClick={() => onInspect(day)}
-        aria-label={describeDay(day)}
-        role="img"
-      >
-        {text}
-      </div>,
-    );
-  return cell(
-    <button
-      type="button"
-      className={cls}
-      onMouseEnter={() => onInspect(day)}
-      onFocus={() => onInspect(day)}
-      aria-label={describeDay(day)}
-      aria-current={day.date === today ? "date" : undefined}
-      aria-pressed={Boolean(day.pto)}
-      onClick={() => {
-        onInspect(day);
-        onToggle(day.date);
-      }}
-    >
-      {text}
-    </button>,
-  );
 }
+
+export default memo(DayCell);
