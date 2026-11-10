@@ -1,77 +1,36 @@
-import { useMemo, useReducer } from "react";
-import { getWorkCalendar } from "../data/hu/workCalendar.js";
-import { DEFAULT_STRATEGY } from "../optimizer/strategies.js";
+import { useEffect, useMemo, useReducer } from "react";
+import { defaultPlan, reducer } from "./reducer.js";
+import { loadState, saveState } from "./storage.js";
 
-export function defaultPlan(year) {
-  return {
-    budget: 20,
-    strategy: DEFAULT_STRATEGY,
-    maxPerMonth: null,
-    pto: [],
-    ...getWorkCalendar(year),
-  };
+function usePlan(plans, year) {
+  const stored = plans[year];
+  return useMemo(() => stored ?? defaultPlan(year), [stored, year]);
 }
 
-const sortUnique = (list) => [...new Set(list)].sort();
-const without = (list, date) => list.filter((d) => d !== date);
-
-export function reducer(state, action) {
-  const plan = state.plans[state.year] ?? defaultPlan(state.year);
-  const update = (patch) => ({
-    ...state,
-    plans: { ...state.plans, [state.year]: { ...plan, ...patch } },
-  });
-
-  switch (action.type) {
-    case "year":
-      return { ...state, year: action.year };
-    case "budget":
-      return update({ budget: action.value });
-    case "strategy":
-      return update({ strategy: action.value });
-    case "maxPerMonth":
-      return update({ maxPerMonth: action.value });
-    case "togglePto":
-      return update({
-        pto: plan.pto.includes(action.date)
-          ? without(plan.pto, action.date)
-          : sortUnique([...plan.pto, action.date]),
-      });
-    case "setPto":
-      return update({ pto: sortUnique(action.pto) });
-    case "clearPto":
-      return update({ pto: [] });
-    case "addWorkingSaturday":
-      return update({
-        workingSaturdays: sortUnique([...plan.workingSaturdays, action.date]),
-        restDays: without(plan.restDays, action.date),
-      });
-    case "removeWorkingSaturday":
-      return update({
-        workingSaturdays: without(plan.workingSaturdays, action.date),
-      });
-    case "addRestDay":
-      return update({
-        restDays: sortUnique([...plan.restDays, action.date]),
-        workingSaturdays: without(plan.workingSaturdays, action.date),
-      });
-    case "removeRestDay":
-      return update({ restDays: without(plan.restDays, action.date) });
-    default:
-      return state;
-  }
-}
-
-export function usePlanner(initialYear) {
-  const [state, dispatch] = useReducer(reducer, initialYear, (year) => ({
-    year,
-    plans: {},
-  }));
-
-  const plan = useMemo(
-    () => state.plans[state.year] ?? defaultPlan(state.year),
-    [state.year, state.plans],
+/**
+ * @param {number} initialYear
+ * @param {number[]} years a választható évek
+ */
+export function usePlanner(initialYear, years) {
+  const [state, dispatch] = useReducer(reducer, null, () =>
+    loadState(initialYear, years),
   );
 
-  return { year: state.year, plan, dispatch };
+  useEffect(() => {
+    saveState(state);
+  }, [state]);
+
+  const plan = usePlan(state.plans, state.year);
+  const previous = usePlan(state.plans, state.year - 1);
+  const next = usePlan(state.plans, state.year + 1);
+
+  return {
+    year: state.year,
+    strategy: state.strategy,
+    maxPerMonth: state.maxPerMonth,
+    plan,
+    previous,
+    next,
+    dispatch,
+  };
 }
