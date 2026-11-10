@@ -1,5 +1,8 @@
+import { MIN_BREAK } from "./strategies.js";
+
 const CAP = 18;
 const OVERFLOW_SLOPE = 0.5;
+const POINTLESS = 1000;
 
 /**
  * Egy összefüggő szabadnap-blokk értéke a hosszából. A célsávon belül
@@ -16,7 +19,7 @@ const SPREAD_BONUS = [4, 2, 1, 0];
 const LEVELS = SPREAD_BONUS.length;
 
 /**
- * Pontos DP az év napjain: minden szabad (nem ünnep/hétvége) napra eldönti,
+ * Pontos DP a napokon: minden szabad (nem ünnep/hétvége) napra eldönti,
  * hogy szabit veszünk-e ki. Állapot: (nap, maradék szabi, blokk-állapot,
  * hány szabi volt az aktuális időszakban, hány tervezett a hónapban).
  *
@@ -25,89 +28,161 @@ const LEVELS = SPREAD_BONUS.length;
  * (strategy.gap), így nem lesznek egy-két napos lyukkal elválasztott szünetek.
  *
  * A cél a blokkok értékének összege, plusz bónusz az időszakok első szabijaiért,
- * hogy az év egyenletesen lefedett legyen.
+ * hogy az év egyenletesen lefedett legyen. Olyan blokkba nem tervez szabit,
+ * amiben nincs ajándék nap (hétvége, ünnep), vagy ami rövidebb MIN_BREAK-nél:
+ * az ilyen nap inkább megmarad.
+ *
+ * Tervezni csak a [from, to) tartományban lehet, a többi nap csak környezet
+ * (múlt, szomszédos évek).
+ * @param {{ from: number, to: number }} range
  * @param {{ maxPerMonth?: number | null }} [options]
  * @returns {boolean[]} napi jelölés: kell-e ide szabi
  */
-export function searchPlan(days, from, available, strategy, options = {}) {
+export function searchPlan(days, range, available, strategy, options = {}) {
+  const { from, to } = range;
   const { maxPerMonth = null } = options;
   const n = days.length;
   const G = strategy.gap ?? 0;
-  const R = available + 1;
-  const W = CAP + 1 + G;
-  const capped = maxPerMonth !== null;
-  const MC = capped ? Math.min(maxPerMonth, available) + 1 : 1;
-  const idx = (i, rem, r, lvl, mc) =>
-    (((i * R + rem) * W + r + G) * LEVELS + lvl) * MC + mc;
+  const period = strategy.period ?? 1;
+
+  const off = days.map((d) => d.isOff);
+  const fixed = days.map((d) => d.isOff || d.pto);
+  const open = fixed.map((f, i) => !f && i >= from && i < to);
+
+  const monthOf = new Int32Array(n);
+  const resetMc = new Uint8Array(n);
+  const resetLvl = new Uint8Array(n);
+  const monthBase = [0];
+  const monthOpen = [0];
+  let prevMonth = null;
+  let prevPeriod = null;
+  for (let i = 0; i < n; i++) {
+    const month = days[i].date.slice(0, 7);
+    const periodKey = `${month.slice(0, 4)}-${Math.floor((Number(month.slice(5)) - 1) / period)}`;
+    if (month !== prevMonth) {
+      resetMc[i] = 1;
+      if (i > 0) {
+        monthBase.push(0);
+        monthOpen.push(0);
+      }
+    }
+    if (periodKey !== prevPeriod) resetLvl[i] = 1;
+    prevMonth = month;
+    prevPeriod = periodKey;
+    monthOf[i] = monthBase.length - 1;
+    if (!off[i] && days[i].pto) monthBase[monthOf[i]]++;
+    if (open[i]) monthOpen[monthOf[i]]++;
+  }
+
+  // A havi korlát csak akkor kell az állapotba, ha tényleg elérhető.
+  const capped =
+    maxPerMonth !== null &&
+    monthOpen.some(
+      (count, m) => monthBase[m] + Math.min(count, available) > maxPerMonth,
+    );
+  const MC = capped
+    ? Math.min(maxPerMonth, available, Math.max(...monthOpen)) + 1
+    : 1;
+
+  const offBefore = new Int32Array(n + 1);
+  const fixedBefore = new Int32Array(n + 1);
+  const leadOff = new Int32Array(n + 1);
+  for (let i = 0; i < n; i++) {
+    offBefore[i + 1] = offBefore[i] + (off[i] ? 1 : 0);
+    fixedBefore[i + 1] = fixedBefore[i] + (fixed[i] ? 1 : 0);
+    leadOff[i + 1] = off[i] ? leadOff[i] + 1 : 0;
+  }
+  /**
+   * Az i. nap előtt véget érő, r hosszú blokk értelmetlen-e: van benne
+   * tervezett szabi, de nincs ajándék nap, vagy túl rövid szünetnek. A
+   * kihagyás alatt elnyelt szabad napok (leadOff) is a blokkhoz tartoznak.
+   */
+  const pointless = (i, r) => {
+    if (r <= 0 || r >= CAP) return false;
+    const a = i - r;
+    if (r - (fixedBefore[i] - fixedBefore[a]) <= 0) return false;
+    const lead = leadOff[a];
+    return offBefore[i] - offBefore[a] + lead === 0 || r + lead < MIN_BREAK;
+  };
 
   const delta = Array.from({ length: CAP + 1 }, (_, run) =>
     run >= CAP
       ? OVERFLOW_SLOPE
       : runValue(run + 1, strategy) - runValue(run, strategy),
   );
-  const period = strategy.period ?? 1;
-  const monthOf = (i) => Number(days[i].date.slice(5, 7)) - 1;
-  const periodOf = (i) => Math.floor(monthOf(i) / period);
-  const newPeriod = (i) => i === 0 || periodOf(i) !== periodOf(i - 1);
-  const newMonth = (i) => i === 0 || monthOf(i) !== monthOf(i - 1);
-  const forced = days.map((d, i) => d.isOff || d.pto || i < from);
-  const isOffForced = (i) => days[i].isOff || days[i].pto;
   const grow = (r) => (r < 0 ? 1 : Math.min(CAP, r + 1));
   const absorb = (r) => Math.min(0, r + 1);
   const rest = (r) => (r >= strategy.min && G > 0 ? -G : absorb(r));
   const upLvl = (lvl) => Math.min(LEVELS - 1, lvl + 1);
   const upMc = (mc) => Math.min(MC - 1, mc + 1);
-  const monthBase = Array(12).fill(0);
-  days.forEach((d, i) => {
-    if (!d.isOff && d.pto) monthBase[monthOf(i)]++;
-  });
-  const canTake = (i, mc) =>
-    !capped || monthBase[monthOf(i)] + mc < maxPerMonth;
 
-  const size = (n + 1) * R * W * LEVELS * MC;
-  const best = new Float32Array(size);
-  const take = new Uint8Array(size);
+  const R = available + 1;
+  const W = CAP + 1 + G;
+  const stride = LEVELS * MC;
+  const layer = R * W * stride;
+  const at = (rem, r) => (rem * W + r + G) * stride;
+
+  // Az értékekből elég két szomszédos nap, a döntésekből naponként egy bit.
+  let next = new Float32Array(layer);
+  let cur = new Float32Array(layer);
+  const slot = new Int32Array(n).fill(-1);
+  let slots = 0;
+  for (let i = 0; i < n; i++) if (open[i]) slot[i] = slots++;
+  const take = new Uint8Array(Math.ceil((slots * layer) / 8));
+
+  for (let r = 1; r < CAP; r++) {
+    if (!pointless(n, r)) continue;
+    for (let rem = 0; rem < R; rem++)
+      next.fill(-POINTLESS, at(rem, r), at(rem, r) + stride);
+  }
 
   for (let i = n - 1; i >= 0; i--) {
-    const resetLvl = newPeriod(i);
-    const resetMc = newMonth(i);
-    for (let rem = 0; rem < R; rem++) {
-      for (let r = -G; r <= CAP; r++) {
+    const isFixed = fixed[i];
+    const isBooked = isFixed && !off[i];
+    const canPlan = open[i];
+    const bits = slot[i] * layer;
+    const capLeft = capped ? maxPerMonth - monthBase[monthOf[i]] : Infinity;
+    const newLvl = resetLvl[i] === 1;
+    const newMc = resetMc[i] === 1;
+    for (let r = -G; r <= CAP; r++) {
+      const gain = delta[Math.max(0, r)];
+      const penalty = pointless(i, r) ? POINTLESS : 0;
+      const stay = isFixed
+        ? isBooked || r >= 0
+          ? grow(r)
+          : absorb(r)
+        : rest(r);
+      const counts = isBooked || (isFixed && r >= 0);
+      for (let rem = 0; rem < R; rem++) {
+        const here = at(rem, r);
+        const stayBase = at(rem, stay);
+        const takeBase =
+          canPlan && r >= 0 && rem > 0 ? at(rem - 1, grow(r)) : -1;
         for (let a = 0; a < LEVELS; a++) {
-          const lvl = resetLvl ? 0 : a;
+          const lvl = newLvl ? 0 : a;
+          const stayLvl = (isBooked ? upLvl(lvl) : lvl) * MC;
+          const takeLvl = upLvl(lvl) * MC;
           for (let c = 0; c < MC; c++) {
-            const mc = resetMc ? 0 : c;
-            const here = idx(i, rem, r, a, c);
-            if (forced[i]) {
-              if (!isOffForced(i)) {
-                best[here] = best[idx(i + 1, rem, rest(r), lvl, mc)];
-              } else if (days[i].pto) {
-                best[here] =
-                  delta[Math.max(0, r)] +
-                  best[idx(i + 1, rem, grow(r), upLvl(lvl), mc)];
-              } else if (r < 0) {
-                best[here] = best[idx(i + 1, rem, absorb(r), lvl, mc)];
-              } else {
-                best[here] = delta[r] + best[idx(i + 1, rem, grow(r), lvl, mc)];
-              }
-              continue;
-            }
-            let value = best[idx(i + 1, rem, rest(r), lvl, mc)];
-            if (r >= 0 && rem > 0 && canTake(i, mc)) {
+            const mc = newMc ? 0 : c;
+            const s = here + a * MC + c;
+            let value = next[stayBase + stayLvl + mc];
+            if (counts) value += gain;
+            else value -= penalty;
+            if (takeBase >= 0 && mc < capLeft) {
               const v =
-                delta[r] +
-                SPREAD_BONUS[lvl] +
-                best[idx(i + 1, rem - 1, grow(r), upLvl(lvl), upMc(mc))];
+                gain + SPREAD_BONUS[lvl] + next[takeBase + takeLvl + upMc(mc)];
               if (v >= value) {
                 value = v;
-                take[here] = 1;
+                const bit = bits + s;
+                take[bit >>> 3] |= 1 << (bit & 7);
               }
             }
-            best[here] = value;
+            cur[s] = value;
           }
         }
       }
     }
+    [next, cur] = [cur, next];
   }
 
   const plan = new Array(n).fill(false);
@@ -116,27 +191,25 @@ export function searchPlan(days, from, available, strategy, options = {}) {
   let lvl = 0;
   let mc = 0;
   for (let i = 0; i < n; i++) {
-    const arrivingLvl = lvl;
-    const arrivingMc = mc;
-    if (newPeriod(i)) lvl = 0;
-    if (newMonth(i)) mc = 0;
-    if (forced[i]) {
-      if (!isOffForced(i)) {
-        r = rest(r);
-      } else if (days[i].pto) {
+    const s = at(rem, r) + lvl * MC + mc;
+    if (resetLvl[i]) lvl = 0;
+    if (resetMc[i]) mc = 0;
+    if (!fixed[i]) {
+      const bit = slot[i] * layer + s;
+      if (open[i] && take[bit >>> 3] & (1 << (bit & 7))) {
+        plan[i] = true;
+        rem--;
         r = grow(r);
         lvl = upLvl(lvl);
+        mc = upMc(mc);
       } else {
-        r = r < 0 ? absorb(r) : grow(r);
+        r = rest(r);
       }
-    } else if (take[idx(i, rem, r, arrivingLvl, arrivingMc)]) {
-      plan[i] = true;
-      rem--;
+    } else if (!off[i]) {
       r = grow(r);
       lvl = upLvl(lvl);
-      mc = upMc(mc);
     } else {
-      r = rest(r);
+      r = r < 0 ? absorb(r) : grow(r);
     }
   }
   return plan;

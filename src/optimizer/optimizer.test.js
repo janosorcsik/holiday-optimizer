@@ -2,9 +2,14 @@ import { describe, expect, it } from "vitest";
 import { buildCalendar } from "../calendar/buildCalendar.js";
 import { getWorkCalendar } from "../data/hu/workCalendar.js";
 import { optimize } from "./optimize.js";
+import { STRATEGIES, usableStrategy } from "./strategies.js";
 
 const plan = (year, pto = [], extra = {}) =>
   buildCalendar(year, { ...getWorkCalendar(year), pto, ...extra });
+const context = (year) => ({
+  before: plan(year - 1).slice(-14),
+  after: plan(year + 1).slice(0, 14),
+});
 
 describe("buildCalendar", () => {
   it("ledolgozós szombat munkanap, nem szabad nap", () => {
@@ -80,14 +85,19 @@ describe("optimize", () => {
     expect(r.stats.remaining).toBe(20);
   });
 
-  it("az egyhetes mód két szünet közt legalább egy hetet kihagy", () => {
-    const r = optimize({ days: plan(2027), budget: 28, strategy: "weekLong" });
-    const gap = (a, b) =>
-      (Date.parse(b.start) - Date.parse(a.end)) / 86_400_000 - 1;
-    for (let i = 1; i < r.breaks.length; i++) {
-      const prev = r.breaks[i - 1];
-      if (prev.length >= 7) {
-        expect(gap(prev, r.breaks[i])).toBeGreaterThanOrEqual(5);
+  it("az egyhetes mód egy szünet után legalább egy hétig nem tervez", () => {
+    for (const [year, budget] of [
+      [2026, 20],
+      [2027, 28],
+      [2027, 35],
+    ]) {
+      const r = optimize({ days: plan(year), budget, strategy: "weekLong" });
+      const planned = r.days.filter((d) => d.planned).map((d) => d.date);
+      for (const b of r.breaks.filter((x) => x.length >= 7)) {
+        const next = planned.find((date) => date > b.end);
+        if (!next) continue;
+        const skipped = (Date.parse(next) - Date.parse(b.end)) / 86_400_000 - 1;
+        expect(skipped).toBeGreaterThanOrEqual(7);
       }
     }
   });
@@ -135,21 +145,215 @@ describe("optimize", () => {
     expect(spent(optimize({ days: plan(2026), budget: 0 }))).toBe(0);
   });
 
-  it("a havi korlátot sosem lépi túl", () => {
-    for (const strategy of ["balanced", "longWeekends", "extended"]) {
+  it("a havi korlátot sosem lépi túl, a kivett napokkal együtt sem", () => {
+    const booked = ["2026-06-01", "2026-06-02"];
+    for (const strategy of Object.keys(STRATEGIES)) {
+      for (const maxPerMonth of [2, 3]) {
+        const r = optimize({
+          days: plan(2026, booked),
+          budget: 20,
+          strategy,
+          maxPerMonth,
+        });
+        const perMonth = {};
+        for (const d of r.days) {
+          if (!d.planned && !d.pto) continue;
+          const month = d.date.slice(5, 7);
+          perMonth[month] = (perMonth[month] ?? 0) + 1;
+        }
+        expect(Math.max(...Object.values(perMonth))).toBeLessThanOrEqual(
+          maxPerMonth,
+        );
+        expect(spent(r)).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("a nem elérhető havi korlát nem változtat a terven", () => {
+    const free = optimize({ days: plan(2027), budget: 20 });
+    const capped = optimize({ days: plan(2027), budget: 20, maxPerMonth: 23 });
+    expect(capped.days).toEqual(free.days);
+  });
+
+  it("nem tervez szabit ajándék nap nélküli blokkba", () => {
+    for (const strategy of Object.keys(STRATEGIES)) {
       const r = optimize({
         days: plan(2026),
+        ...context(2026),
         budget: 20,
         strategy,
-        maxPerMonth: 2,
+        today: "2026-11-09",
       });
-      const perMonth = {};
-      for (const d of r.days) {
-        if (d.planned)
-          perMonth[d.date.slice(5, 7)] =
-            (perMonth[d.date.slice(5, 7)] ?? 0) + 1;
-      }
-      expect(Math.max(...Object.values(perMonth))).toBeLessThanOrEqual(2);
+      expect(
+        r.breaks.every((b) => b.earlier + b.length + b.later > b.pto),
+      ).toBe(true);
+      expect(r.breaks.reduce((sum, b) => sum + b.planned, 0)).toBe(spent(r));
     }
+  });
+
+  it("ha már nincs értelmes hely, a szabi megmarad", () => {
+    const r = optimize({ days: plan(2026), budget: 5, today: "2026-12-29" });
+    expect(spent(r)).toBe(0);
+    expect(r.stats.remaining).toBe(5);
+  });
+
+  it("az évhatáron átnyúló szünetet látja, de csak az év napjait számolja", () => {
+    const r = optimize({
+      days: plan(2026),
+      ...context(2026),
+      budget: 5,
+      today: "2026-12-29",
+    });
+    expect(r.days).toHaveLength(365);
+    expect(r.days.filter((d) => d.planned).map((d) => d.date)).toEqual([
+      "2026-12-29",
+      "2026-12-30",
+      "2026-12-31",
+    ]);
+    expect(r.breaks).toEqual([
+      expect.objectContaining({
+        start: "2026-12-29",
+        end: "2027-01-03",
+        length: 3,
+        earlier: 0,
+        later: 3,
+        pto: 3,
+      }),
+    ]);
+    expect(r.stats.totalDaysOff).toBe(3);
+    expect(r.stats.gain).toBe(0);
+  });
+
+  it("jelzi, ha a szabi már csak a stratégiánál hosszabb szünetekbe fér", () => {
+    const late = (budget) =>
+      Object.fromEntries(
+        Object.keys(STRATEGIES).map((strategy) => [
+          strategy,
+          optimize({
+            days: plan(2026),
+            ...context(2026),
+            budget,
+            strategy,
+            today: "2026-11-10",
+          }).misfit,
+        ]),
+      );
+    expect(late(20)).toEqual({
+      balanced: null,
+      longWeekends: "tooLong",
+      weekLong: null,
+      extended: null,
+    });
+    expect(Object.values(late(12)).every((misfit) => misfit === null)).toBe(
+      true,
+    );
+  });
+
+  it("jelzi, ha a keret kevés a stratégia szüneteihez", () => {
+    const misfit = (strategy, budget) =>
+      optimize({ days: plan(2027), ...context(2027), budget, strategy }).misfit;
+    expect(misfit("weekLong", 1)).toBe("tooShort");
+    expect(misfit("extended", 2)).toBe("tooShort");
+    expect(misfit("balanced", 2)).toBe("tooShort");
+    expect(misfit("longWeekends", 1)).toBeNull();
+    expect(misfit("weekLong", 0)).toBeNull();
+  });
+
+  it("egész évre tervezve minden stratégia megvalósítható", () => {
+    for (const year of [2026, 2027]) {
+      for (const budget of [10, 20, 30]) {
+        for (const strategy of Object.keys(STRATEGIES)) {
+          const r = optimize({
+            days: plan(year),
+            ...context(year),
+            budget,
+            strategy,
+          });
+          expect(r.misfit).toBeNull();
+        }
+      }
+    }
+  });
+
+  it("az ünnepek miatt hosszabb szünet nem számít túl hosszúnak", () => {
+    const r = optimize({
+      days: plan(2026),
+      ...context(2026),
+      budget: 4,
+      strategy: "weekLong",
+      today: "2026-12-28",
+    });
+    expect(
+      r.breaks.some((b) => b.length + b.later > STRATEGIES.weekLong.max),
+    ).toBe(true);
+    expect(r.misfit).toBeNull();
+  });
+
+  it("a szomszéd év szabija nem jelenik meg saját szünetként", () => {
+    const after = buildCalendar(2027, {
+      ...getWorkCalendar(2027),
+      pto: ["2027-01-04"],
+    }).slice(0, 14);
+    const r = optimize({ days: plan(2026), after, budget: 0 });
+    expect(r.breaks).toEqual([]);
+  });
+
+  it("az év elején a tavalyról átnyúló szünetből csak az idei napok számítanak", () => {
+    const before = buildCalendar(2026, {
+      ...getWorkCalendar(2026),
+      pto: ["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31"],
+    }).slice(-14);
+    const r = optimize({
+      days: plan(2027, ["2027-01-04"]),
+      before,
+      budget: 1,
+    });
+    expect(r.breaks).toEqual([
+      expect.objectContaining({
+        start: "2026-12-24",
+        end: "2027-01-04",
+        length: 4,
+        earlier: 8,
+        later: 0,
+        pto: 1,
+      }),
+    ]);
+    expect(r.stats.gain).toBe(3);
+  });
+});
+
+describe("usableStrategy", () => {
+  const results = (misfits) =>
+    Object.fromEntries(
+      Object.keys(STRATEGIES).map((key) => [
+        key,
+        { misfit: misfits[key] ?? null },
+      ]),
+    );
+
+  it("a választott marad, ha megvalósítható vagy még nincs eredmény", () => {
+    expect(usableStrategy(null, "weekLong")).toBe("weekLong");
+    expect(usableStrategy(results({ balanced: "tooLong" }), "weekLong")).toBe(
+      "weekLong",
+    );
+  });
+
+  it("különben az első megvalósíthatóra vált", () => {
+    expect(
+      usableStrategy(
+        results({ balanced: "tooShort", weekLong: "tooShort" }),
+        "weekLong",
+      ),
+    ).toBe("longWeekends");
+  });
+
+  it("ha egyik sem megvalósítható, marad a választott", () => {
+    const none = results({
+      balanced: "tooLong",
+      longWeekends: "tooLong",
+      weekLong: "tooLong",
+      extended: "tooLong",
+    });
+    expect(usableStrategy(none, "extended")).toBe("extended");
   });
 });

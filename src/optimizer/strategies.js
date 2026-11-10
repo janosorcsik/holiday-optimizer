@@ -42,6 +42,22 @@ export function strategyPhases(strategy) {
 
 export const DEFAULT_STRATEGY = "balanced";
 
+/**
+ * A választott stratégia, vagy ha az most nem megvalósítható (`misfit`), az
+ * első, ami igen. Ha egyik sem az, marad a választott.
+ * @param {Record<string, { misfit: string | null }> | null} results
+ * @param {string} selected
+ */
+export function usableStrategy(results, selected) {
+  if (!results || !results[selected]?.misfit) return selected;
+  return (
+    Object.keys(STRATEGIES).find((key) => !results[key]?.misfit) ?? selected
+  );
+}
+
+/** Ennél rövidebb szabad blokk nem számít szünetnek. */
+export const MIN_BREAK = 3;
+
 export function breakType(length) {
   if (length >= 10) return "Hosszú szabadság";
   if (length >= 7) return "Egyhetes szünet";
