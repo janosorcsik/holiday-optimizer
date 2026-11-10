@@ -1,43 +1,47 @@
 import { useEffect, useRef, useState } from "react";
+import { createOptimizerClient } from "./client.js";
+
+const spawn = () =>
+  new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
 
 /**
  * Az összes stratégiát egy Web Workerben számolja, hogy nagy keret vagy havi
  * korlát mellett se akadjon a felület. A `params` objektumnak memoizáltnak
  * kell lennie: amíg a legutóbbi válasz nem ehhez a `params`-hoz tartozik,
  * `pending` igaz.
- * @param {{ days: any[], budget: number, today: string, maxPerMonth: number | null }} params
- * @returns {{ results: Record<string, any> | null, pending: boolean }}
+ * @param {{ days: any[], before: any[], after: any[], budget: number, today: string, maxPerMonth: number | null }} params
+ * @returns {{ results: Record<string, any> | null, pending: boolean, failed: boolean }}
  */
 export function useOptimizer(params) {
-  const [answer, setAnswer] = useState({ params: null, results: null });
-  const worker = useRef(null);
-  const requestId = useRef(0);
-  const inflight = useRef(new Map());
+  const [answer, setAnswer] = useState({
+    params: null,
+    results: null,
+    failed: false,
+  });
+  const client = useRef(null);
 
   useEffect(() => {
-    const w = new Worker(new URL("./worker.js", import.meta.url), {
-      type: "module",
+    const c = createOptimizerClient(spawn, {
+      onResult: (forParams, results) =>
+        setAnswer({ params: forParams, results, failed: false }),
+      onError: (forParams) =>
+        setAnswer({ params: forParams, results: null, failed: true }),
     });
-    const pendingParams = inflight.current;
-    w.onmessage = ({ data }) => {
-      const forParams = pendingParams.get(data.id);
-      pendingParams.delete(data.id);
-      if (data.id !== requestId.current) return;
-      setAnswer({ params: forParams, results: data.results });
-    };
-    worker.current = w;
+    client.current = c;
     return () => {
-      w.terminate();
-      worker.current = null;
-      pendingParams.clear();
+      c.dispose();
+      client.current = null;
     };
   }, []);
 
   useEffect(() => {
-    const id = ++requestId.current;
-    inflight.current.set(id, params);
-    worker.current?.postMessage({ id, ...params });
+    client.current?.request(params);
   }, [params]);
 
-  return { results: answer.results, pending: answer.params !== params };
+  const settled = answer.params === params;
+  return {
+    results: answer.results,
+    pending: !settled,
+    failed: settled && answer.failed,
+  };
 }

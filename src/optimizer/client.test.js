@@ -1,0 +1,81 @@
+import { describe, expect, it, vi } from "vitest";
+import { createOptimizerClient } from "./client.js";
+
+function setup() {
+  const workers = [];
+  const spawn = () => {
+    const w = {
+      posted: [],
+      terminated: false,
+      onmessage: null,
+      onerror: null,
+      postMessage(message) {
+        this.posted.push(message);
+      },
+      terminate() {
+        this.terminated = true;
+      },
+    };
+    workers.push(w);
+    return w;
+  };
+  const onResult = vi.fn();
+  const onError = vi.fn();
+  // @ts-expect-error a teszt worker csak a használt részt valósítja meg
+  const client = createOptimizerClient(spawn, { onResult, onError });
+  return { client, workers, onResult, onError };
+}
+
+describe("createOptimizerClient", () => {
+  it("a választ a kérés paramétereivel adja vissza", () => {
+    const { client, workers, onResult } = setup();
+    const params = { budget: 20 };
+    client.request(params);
+    expect(workers[0].posted).toEqual([{ id: 1, budget: 20 }]);
+    workers[0].onmessage({ data: { id: 1, results: { balanced: 1 } } });
+    expect(onResult).toHaveBeenCalledWith(params, { balanced: 1 });
+  });
+
+  it("kész worker újrahasznosul", () => {
+    const { client, workers } = setup();
+    client.request({ budget: 1 });
+    workers[0].onmessage({ data: { id: 1, results: {} } });
+    client.request({ budget: 2 });
+    expect(workers).toHaveLength(1);
+    expect(workers[0].terminated).toBe(false);
+  });
+
+  it("új kérés leállítja a még futó számolást", () => {
+    const { client, workers, onResult } = setup();
+    client.request({ budget: 1 });
+    const params = { budget: 2 };
+    client.request(params);
+    expect(workers[0].terminated).toBe(true);
+    expect(workers).toHaveLength(2);
+    workers[0].onmessage({ data: { id: 1, results: { stale: true } } });
+    expect(onResult).not.toHaveBeenCalled();
+    workers[1].onmessage({ data: { id: 2, results: { fresh: true } } });
+    expect(onResult).toHaveBeenCalledExactlyOnceWith(params, { fresh: true });
+  });
+
+  it("hiba után jelez, és a következő kérés új workert indít", () => {
+    const { client, workers, onError, onResult } = setup();
+    const params = { budget: 1 };
+    client.request(params);
+    workers[0].onerror({ preventDefault() {} });
+    expect(onError).toHaveBeenCalledExactlyOnceWith(params);
+    expect(workers[0].terminated).toBe(true);
+    client.request({ budget: 2 });
+    workers[1].onmessage({ data: { id: 2, results: {} } });
+    expect(onResult).toHaveBeenCalledTimes(1);
+  });
+
+  it("dispose után nem jön több válasz", () => {
+    const { client, workers, onResult } = setup();
+    client.request({ budget: 1 });
+    client.dispose();
+    expect(workers[0].terminated).toBe(true);
+    workers[0].onmessage({ data: { id: 1, results: {} } });
+    expect(onResult).not.toHaveBeenCalled();
+  });
+});

@@ -1,7 +1,7 @@
 import { optimize } from "./optimize.js";
 import { STRATEGIES } from "./strategies.js";
 
-/** @param {MessageEvent<{ id: number, days: any[], budget: number, today: string, maxPerMonth: number | null }>} event */
+/** @param {MessageEvent<{ id: number, days: any[], before: any[], after: any[], budget: number, today: string, maxPerMonth: number | null }>} event */
 globalThis.onmessage = ({ data }) => {
   const { id, ...params } = data;
   const results = Object.fromEntries(
