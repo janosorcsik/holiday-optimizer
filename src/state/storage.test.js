@@ -64,6 +64,11 @@ describe("mentés", () => {
     });
   });
 
+  it("a kezdőévnél korábbi mentett év helyett a kezdőév nyílik meg", () => {
+    const state = deserialize({ year: 2026 }, 2027, YEARS);
+    expect(state.year).toBe(2027);
+  });
+
   it("csak az előző és a választható évek terve marad meg", () => {
     const plan = { budget: 10, pto: [] };
     const state = deserialize(

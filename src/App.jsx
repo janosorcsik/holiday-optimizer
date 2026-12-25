@@ -24,6 +24,8 @@ const CONTEXT_DAYS = 14;
 const NO_DAYS = [];
 
 const thisYear = new Date().getFullYear();
+/** Az év utolsó két hetében már a következő évet érdemes tervezni. */
+const startYear = todayIso() >= `${thisYear}-12-18` ? thisYear + 1 : thisYear;
 const YEAR_VALUES = [thisYear, thisYear + 1];
 const YEARS = YEAR_VALUES.map((y) => ({
   value: y,
@@ -32,7 +34,7 @@ const YEARS = YEAR_VALUES.map((y) => ({
 
 export default function App() {
   const { year, strategy, maxPerMonth, plan, previous, next, dispatch } =
-    usePlanner(thisYear, YEAR_VALUES);
+    usePlanner(startYear, YEAR_VALUES);
   const today = todayIso();
 
   const calendar = useMemo(

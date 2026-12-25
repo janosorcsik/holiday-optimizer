@@ -60,7 +60,8 @@ function restorePlan(year, saved) {
 
 /**
  * Hibás vagy hiányos mentésből is érvényes állapotot ad. Csak a választható
- * évek és az előző év terve marad meg.
+ * évek és az előző év terve marad meg. Az `initialYear` előtti mentett év
+ * helyett az `initialYear` nyílik meg.
  * @param {unknown} saved
  * @param {number} initialYear
  * @param {number[]} years
@@ -69,7 +70,8 @@ export function deserialize(saved, initialYear, years) {
   const state = initialState(initialYear);
   if (typeof saved !== "object" || saved === null) return state;
   const data = /** @type {Record<string, any>} */ (saved);
-  if (years.includes(data.year)) state.year = data.year;
+  if (years.includes(data.year) && data.year >= initialYear)
+    state.year = data.year;
   if (Object.hasOwn(STRATEGIES, data.strategy)) state.strategy = data.strategy;
   if (Number.isInteger(data.maxPerMonth) && data.maxPerMonth >= 1)
     state.maxPerMonth = data.maxPerMonth;
