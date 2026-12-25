@@ -1,9 +1,4 @@
-import {
-  STRATEGIES,
-  DEFAULT_STRATEGY,
-  MIN_BREAK,
-  strategyPhases,
-} from "./strategies.js";
+import { STRATEGIES, DEFAULT_STRATEGY, MIN_BREAK } from "./strategies.js";
 import { searchPlan } from "./search.js";
 
 /**
@@ -17,7 +12,7 @@ export function optimize({
   days,
   budget,
   strategy = DEFAULT_STRATEGY,
-  today,
+  today = "",
   maxPerMonth = null,
   before = [],
   after = [],
@@ -29,43 +24,35 @@ export function optimize({
   const start = before.length;
   const end = start + days.length;
   const out = all.slice(start, end);
-  const todayIdx = today
-    ? all.findIndex((d, i) => i >= start && d.date >= today)
-    : start;
-  const range = { from: todayIdx < 0 ? end : Math.min(todayIdx, end), to: end };
+  const range = {
+    from: start + days.filter((d) => d.date < today).length,
+    to: end,
+  };
 
   const booked = out.filter((d) => d.pto).length;
   const available = Math.max(0, Math.floor(budget - booked));
 
-  const phases = strategyPhases(
-    STRATEGIES[strategy] ?? STRATEGIES[DEFAULT_STRATEGY],
-  );
+  const chosen = STRATEGIES[strategy];
+  const phases = chosen.phases ?? [{ share: 1, ...chosen }];
   const phaseOf = new Int8Array(all.length).fill(-1);
   let planned = 0;
   phases.forEach((phase, index) => {
     const budgetNow = Math.round(available * phase.share) - planned;
     if (budgetNow <= 0) return;
-    const plan = searchPlan(all, range, budgetNow, phase, { maxPerMonth });
+    const plan = searchPlan(all, range, budgetNow, phase, maxPerMonth);
     plan.forEach((take, i) => {
       if (!take) return;
       all[i].planned = true;
-      all[i].pto = true;
       phaseOf[i] = index;
       planned++;
     });
-  });
-  all.forEach((d) => {
-    if (d.planned) d.pto = false;
   });
 
   const breaks = buildBreaks(all, start, end);
   const stats = {
     totalDaysOff: breaks.reduce((sum, b) => sum + b.length, 0),
     breaks: breaks.length,
-    pto: breaks.reduce((sum, b) => sum + b.pto, 0),
     longest: Math.max(0, ...breaks.map((b) => b.earlier + b.length + b.later)),
-    booked,
-    planned,
     remaining: budget - booked - planned,
   };
   return {
@@ -136,9 +123,8 @@ function findMisfit(days, phaseOf, phases) {
 function buildBreaks(days, start, end) {
   const breaks = [];
   for (const [i, j] of freeRuns(days)) {
-    const slice = days.slice(i, j + 1);
     const inYear = days.slice(Math.max(i, start), Math.min(j + 1, end));
-    if (slice.length >= MIN_BREAK && inYear.some(isPto)) {
+    if (j - i + 1 >= MIN_BREAK && inYear.some(isPto)) {
       breaks.push({
         start: days[i].date,
         end: days[j].date,
@@ -146,7 +132,6 @@ function buildBreaks(days, start, end) {
         earlier: Math.max(0, start - i),
         later: Math.max(0, j + 1 - end),
         pto: inYear.filter(isPto).length,
-        planned: inYear.filter((d) => d.planned).length,
       });
     }
   }

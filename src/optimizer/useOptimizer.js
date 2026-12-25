@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { createOptimizerClient } from "./client.js";
 
 const spawn = () =>
@@ -13,35 +13,21 @@ const spawn = () =>
  * @returns {{ results: Record<string, any> | null, pending: boolean, failed: boolean }}
  */
 export function useOptimizer(params) {
-  const [answer, setAnswer] = useState({
-    params: null,
-    results: null,
-    failed: false,
-  });
-  const client = useRef(null);
+  const [answer, setAnswer] = useState({ params: null, results: null });
+  const [client] = useState(() =>
+    createOptimizerClient(spawn, {
+      onResult: (params, results) => setAnswer({ params, results }),
+      onError: (params) => setAnswer({ params, results: null }),
+    }),
+  );
 
-  useEffect(() => {
-    const c = createOptimizerClient(spawn, {
-      onResult: (forParams, results) =>
-        setAnswer({ params: forParams, results, failed: false }),
-      onError: (forParams) =>
-        setAnswer({ params: forParams, results: null, failed: true }),
-    });
-    client.current = c;
-    return () => {
-      c.dispose();
-      client.current = null;
-    };
-  }, []);
+  useEffect(() => client.dispose, [client]);
+  useEffect(() => client.request(params), [client, params]);
 
-  useEffect(() => {
-    client.current?.request(params);
-  }, [params]);
-
-  const settled = answer.params === params;
+  const pending = answer.params !== params;
   return {
     results: answer.results,
-    pending: !settled,
-    failed: settled && answer.failed,
+    pending,
+    failed: !pending && !answer.results,
   };
 }

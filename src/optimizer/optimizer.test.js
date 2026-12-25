@@ -68,7 +68,6 @@ describe("optimize", () => {
       budget: 10,
     });
     expect(spent(r)).toBe(8);
-    expect(r.stats.booked).toBe(2);
     expect(r.stats.remaining).toBe(0);
   });
 
@@ -104,7 +103,6 @@ describe("optimize", () => {
 
   it("kivett szabi ledolgozós szombaton 1 napot visz el", () => {
     const r = optimize({ days: plan(2026, ["2026-01-10"]), budget: 1 });
-    expect(r.stats.booked).toBe(1);
     expect(r.stats.remaining).toBe(0);
     expect(spent(r)).toBe(0);
   });
@@ -226,7 +224,7 @@ describe("optimize", () => {
       expect(
         r.breaks.every((b) => b.earlier + b.length + b.later > b.pto),
       ).toBe(true);
-      expect(r.breaks.reduce((sum, b) => sum + b.planned, 0)).toBe(spent(r));
+      expect(r.breaks.reduce((sum, b) => sum + b.pto, 0)).toBe(spent(r));
     }
   });
 
@@ -358,7 +356,6 @@ describe("optimize", () => {
         pto: 1,
       }),
     ]);
-    expect(r.stats.pto).toBe(1);
     expect(r.stats.longest).toBe(12);
   });
 });

@@ -1,13 +1,13 @@
 /**
  * Egyszerre egy kérést számol. Ha új kérés jön, mielőtt az előző elkészült,
- * a futó workert leállítja, így az elavult számolás nem tartja fel az újat.
+ * a futó workert leállítja, így az elavult számolás nem tartja fel az újat. A
+ * leállított worker kései jelzései nem számítanak.
  * @param {() => Worker} spawn
  * @param {{ onResult: (params: object, results: object) => void, onError: (params: object) => void }} handlers
  */
 export function createOptimizerClient(spawn, { onResult, onError }) {
   let worker = null;
   let current = null;
-  let lastId = 0;
 
   const stop = () => {
     worker?.terminate();
@@ -18,14 +18,15 @@ export function createOptimizerClient(spawn, { onResult, onError }) {
   const start = () => {
     const w = spawn();
     w.onmessage = ({ data }) => {
-      if (!current || data.id !== current.id) return;
-      const { params } = current;
+      if (w !== worker) return;
+      const params = current;
       current = null;
-      onResult(params, data.results);
+      onResult(params, data);
     };
     w.onerror = (event) => {
+      if (w !== worker) return;
       event.preventDefault?.();
-      const params = current?.params;
+      const params = current;
       stop();
       if (params) onError(params);
     };
@@ -36,8 +37,8 @@ export function createOptimizerClient(spawn, { onResult, onError }) {
     request(params) {
       if (current) stop();
       worker ??= start();
-      current = { id: ++lastId, params };
-      worker.postMessage({ id: current.id, ...params });
+      current = params;
+      worker.postMessage(params);
     },
     dispose: stop,
   };

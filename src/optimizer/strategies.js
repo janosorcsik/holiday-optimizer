@@ -1,3 +1,13 @@
+const LONG_WEEKEND = {
+  min: 3,
+  max: 4,
+  bonus: 6,
+  step: 6.5,
+  holidayBonus: 1,
+  period: 1,
+  gap: 0,
+};
+
 /**
  * A `step` a célsávon belüli minden további nap értéke. A hosszú hétvégéknél
  * kevesebb, mint egy új hétvége (7), így két szabit nem tesz egymás mellé. A
@@ -18,28 +28,13 @@ export const STRATEGIES = {
         period: 4,
         gap: 14,
       },
-      {
-        share: 1,
-        min: 3,
-        max: 4,
-        bonus: 6,
-        step: 6.5,
-        holidayBonus: 1,
-        period: 1,
-        gap: 0,
-      },
+      { share: 1, ...LONG_WEEKEND },
     ],
   },
   longWeekends: {
     label: "Hosszú hétvégék",
     hint: "3–4 napos szünetek",
-    min: 3,
-    max: 4,
-    bonus: 6,
-    step: 6.5,
-    holidayBonus: 1,
-    period: 1,
-    gap: 0,
+    ...LONG_WEEKEND,
   },
   miniBreaks: {
     label: "Mini szünetek",
@@ -73,10 +68,6 @@ export const STRATEGIES = {
   },
 };
 
-export function strategyPhases(strategy) {
-  return strategy.phases ?? [{ share: 1, ...strategy }];
-}
-
 export const DEFAULT_STRATEGY = "balanced";
 
 /**
@@ -86,7 +77,7 @@ export const DEFAULT_STRATEGY = "balanced";
  * @param {string} selected
  */
 export function usableStrategy(results, selected) {
-  if (!results || !results[selected]?.misfit) return selected;
+  if (!results?.[selected]?.misfit) return selected;
   return (
     Object.keys(STRATEGIES).find((key) => !results[key]?.misfit) ?? selected
   );

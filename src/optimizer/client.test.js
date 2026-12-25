@@ -31,15 +31,15 @@ describe("createOptimizerClient", () => {
     const { client, workers, onResult } = setup();
     const params = { budget: 20 };
     client.request(params);
-    expect(workers[0].posted).toEqual([{ id: 1, budget: 20 }]);
-    workers[0].onmessage({ data: { id: 1, results: { balanced: 1 } } });
+    expect(workers[0].posted).toEqual([params]);
+    workers[0].onmessage({ data: { balanced: 1 } });
     expect(onResult).toHaveBeenCalledWith(params, { balanced: 1 });
   });
 
   it("kész worker újrahasznosul", () => {
     const { client, workers } = setup();
     client.request({ budget: 1 });
-    workers[0].onmessage({ data: { id: 1, results: {} } });
+    workers[0].onmessage({ data: {} });
     client.request({ budget: 2 });
     expect(workers).toHaveLength(1);
     expect(workers[0].terminated).toBe(false);
@@ -52,9 +52,9 @@ describe("createOptimizerClient", () => {
     client.request(params);
     expect(workers[0].terminated).toBe(true);
     expect(workers).toHaveLength(2);
-    workers[0].onmessage({ data: { id: 1, results: { stale: true } } });
+    workers[0].onmessage({ data: { stale: true } });
     expect(onResult).not.toHaveBeenCalled();
-    workers[1].onmessage({ data: { id: 2, results: { fresh: true } } });
+    workers[1].onmessage({ data: { fresh: true } });
     expect(onResult).toHaveBeenCalledExactlyOnceWith(params, { fresh: true });
   });
 
@@ -66,8 +66,20 @@ describe("createOptimizerClient", () => {
     expect(onError).toHaveBeenCalledExactlyOnceWith(params);
     expect(workers[0].terminated).toBe(true);
     client.request({ budget: 2 });
-    workers[1].onmessage({ data: { id: 2, results: {} } });
+    workers[1].onmessage({ data: {} });
     expect(onResult).toHaveBeenCalledTimes(1);
+  });
+
+  it("a leállított worker kései hibája nem állítja le az újat", () => {
+    const { client, workers, onError, onResult } = setup();
+    client.request({ budget: 1 });
+    const params = { budget: 2 };
+    client.request(params);
+    workers[0].onerror({ preventDefault() {} });
+    expect(onError).not.toHaveBeenCalled();
+    expect(workers[1].terminated).toBe(false);
+    workers[1].onmessage({ data: { fresh: true } });
+    expect(onResult).toHaveBeenCalledExactlyOnceWith(params, { fresh: true });
   });
 
   it("dispose után nem jön több válasz", () => {
@@ -75,7 +87,7 @@ describe("createOptimizerClient", () => {
     client.request({ budget: 1 });
     client.dispose();
     expect(workers[0].terminated).toBe(true);
-    workers[0].onmessage({ data: { id: 1, results: {} } });
+    workers[0].onmessage({ data: {} });
     expect(onResult).not.toHaveBeenCalled();
   });
 });
