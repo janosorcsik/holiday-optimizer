@@ -41,6 +41,16 @@ export const STRATEGIES = {
     period: 1,
     gap: 0,
   },
+  miniBreaks: {
+    label: "Mini szünetek",
+    hint: "5–6 napos szünetek, köztük legalább egy hét kihagyással.",
+    min: 5,
+    max: 6,
+    bonus: 8,
+    step: 2,
+    period: 2,
+    gap: 7,
+  },
   weekLong: {
     label: "Egyhetes szünetek",
     hint: "7–9 napos szünetek, köztük legalább egy hét kihagyással.",

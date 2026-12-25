@@ -135,6 +135,17 @@ describe("optimize", () => {
     expect(r.breaks).toHaveLength(10);
   });
 
+  it("a mini szünetek mód 5–6 napos szüneteket ad", () => {
+    const r = optimize({
+      days: plan(2027),
+      ...context(2027),
+      budget: 20,
+      strategy: "miniBreaks",
+    });
+    expect(r.breaks.every((b) => b.length >= 5 && b.length <= 6)).toBe(true);
+    expect(r.stats.remaining).toBe(0);
+  });
+
   it("a kiegyensúlyozott mód hosszabb szabit és hétvégéket is kever", () => {
     const r = optimize({ days: plan(2026), budget: 20 });
     expect(r.breaks.some((b) => b.length >= 7)).toBe(true);
@@ -269,6 +280,7 @@ describe("optimize", () => {
     expect(late(20)).toEqual({
       balanced: null,
       longWeekends: "tooLong",
+      miniBreaks: "tooLong",
       weekLong: null,
       extended: null,
     });
@@ -379,6 +391,7 @@ describe("usableStrategy", () => {
     const none = results({
       balanced: "tooLong",
       longWeekends: "tooLong",
+      miniBreaks: "tooLong",
       weekLong: "tooLong",
       extended: "tooLong",
     });
