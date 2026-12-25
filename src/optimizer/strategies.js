@@ -1,18 +1,43 @@
+/**
+ * A `step` a célsávon belüli minden további nap értéke. A hosszú hétvégéknél
+ * kevesebb, mint egy új hétvége (7), így két szabit nem tesz egymás mellé. A
+ * `holidayBonus` az ünnepi hosszú hétvége melletti szabié: ezzel 1 szabiból
+ * 4 nap többet ér, mint 1 szabiból 3 nap egy sima hétvégén.
+ */
 export const STRATEGIES = {
   balanced: {
     label: "Kiegyensúlyozott",
     hint: "A keret fele egy hosszabb szabadságra, a többi hosszú hétvégékre.",
     phases: [
-      { share: 0.5, min: 7, max: 15, bonus: 10, period: 4, gap: 14 },
-      { share: 1, min: 3, max: 4, bonus: 6, period: 1, gap: 0 },
+      {
+        share: 0.5,
+        min: 7,
+        max: 15,
+        bonus: 10,
+        step: 2,
+        period: 4,
+        gap: 14,
+      },
+      {
+        share: 1,
+        min: 3,
+        max: 4,
+        bonus: 6,
+        step: 6.5,
+        holidayBonus: 1,
+        period: 1,
+        gap: 0,
+      },
     ],
   },
   longWeekends: {
     label: "Hosszú hétvégék",
-    hint: "Minél több 3 napos hosszú hétvége, egy-egy péntek vagy hétfő kivételével.",
+    hint: "Minél több 3–4 napos hosszú hétvége, egy-egy péntek vagy hétfő kivételével.",
     min: 3,
     max: 4,
     bonus: 6,
+    step: 6.5,
+    holidayBonus: 1,
     period: 1,
     gap: 0,
   },
@@ -22,6 +47,7 @@ export const STRATEGIES = {
     min: 7,
     max: 9,
     bonus: 10,
+    step: 2,
     period: 2,
     gap: 7,
   },
@@ -31,6 +57,7 @@ export const STRATEGIES = {
     min: 10,
     max: 15,
     bonus: 14,
+    step: 2,
     period: 3,
     gap: 14,
   },

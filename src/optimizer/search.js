@@ -6,13 +6,16 @@ const POINTLESS = 1000;
 
 /**
  * Egy összefüggő szabadnap-blokk értéke a hosszából. A célsávon belül
- * bónuszt kap, a sáv felett lassabban nő.
+ * bónuszt kap, és minden további nap `step` pontot ér. Mivel a szabinként nyert
+ * szabad napok száma mindig ugyanannyi, a `step` > 1 dönti el, hogy azonos
+ * szabiból a hosszabb egybefüggő szünet nyerjen. A sáv felett lassabban nő.
  */
-function runValue(len, { min, max, bonus }) {
+function runValue(len, { min, max, bonus, step }) {
   if (len <= 0) return 0;
   if (len < min) return len;
-  if (len <= max) return len + bonus;
-  return max + bonus + OVERFLOW_SLOPE * (len - max);
+  const base = min + bonus;
+  if (len <= max) return base + step * (len - min);
+  return base + step * (max - min) + OVERFLOW_SLOPE * (len - max);
 }
 
 const SPREAD_BONUS = [4, 2, 1, 0];
@@ -105,6 +108,15 @@ export function searchPlan(days, range, available, strategy, options = {}) {
     return offBefore[i] - offBefore[a] + lead === 0 || r + lead < MIN_BREAK;
   };
 
+  const trailOff = new Int32Array(n + 1);
+  for (let i = n - 1; i >= 0; i--)
+    trailOff[i] = off[i] ? trailOff[i + 1] + 1 : 0;
+  const besideHoliday = off.map((_, i) =>
+    Math.max(leadOff[i], trailOff[i + 1]) >= MIN_BREAK
+      ? (strategy.holidayBonus ?? 0)
+      : 0,
+  );
+
   const delta = Array.from({ length: CAP + 1 }, (_, run) =>
     run >= CAP
       ? OVERFLOW_SLOPE
@@ -170,7 +182,10 @@ export function searchPlan(days, range, available, strategy, options = {}) {
             else value -= penalty;
             if (takeBase >= 0 && mc < capLeft) {
               const v =
-                gain + SPREAD_BONUS[lvl] + next[takeBase + takeLvl + upMc(mc)];
+                gain +
+                besideHoliday[i] +
+                SPREAD_BONUS[lvl] +
+                next[takeBase + takeLvl + upMc(mc)];
               if (v >= value) {
                 value = v;
                 const bit = bits + s;

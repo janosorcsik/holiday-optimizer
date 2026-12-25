@@ -125,20 +125,48 @@ describe("optimize", () => {
     expect(r.breaks.some((b) => b.length >= 7)).toBe(true);
   });
 
-  it("a hosszú hétvégék mód csupa 3 napos szünetet ad", () => {
+  it("a hosszú hétvégék mód csupa 3–4 napos szünetet ad", () => {
     const r = optimize({
       days: plan(2026),
       budget: 10,
       strategy: "longWeekends",
     });
     expect(r.breaks.every((b) => b.length >= 3 && b.length <= 4)).toBe(true);
-    expect(r.stats.gain).toBeGreaterThanOrEqual(20);
+    expect(r.breaks).toHaveLength(10);
   });
 
   it("a kiegyensúlyozott mód hosszabb szabit és hétvégéket is kever", () => {
     const r = optimize({ days: plan(2026), budget: 20 });
     expect(r.breaks.some((b) => b.length >= 7)).toBe(true);
     expect(r.breaks.some((b) => b.length <= 4)).toBe(true);
+  });
+
+  it("azonos szabiból a két hétvégét összekötő hetet választja", () => {
+    const r = optimize({
+      days: plan(2027),
+      ...context(2027),
+      budget: 20,
+      strategy: "weekLong",
+    });
+    expect(r.breaks).toContainEqual(
+      expect.objectContaining({
+        start: "2027-08-28",
+        end: "2027-09-05",
+        length: 9,
+        pto: 5,
+      }),
+    );
+  });
+
+  it("a hosszú hétvégék mód 1 szabival megnyújtja az ünnepi hétvégét", () => {
+    const r = optimize({
+      days: plan(2027),
+      ...context(2027),
+      budget: 20,
+      strategy: "longWeekends",
+    });
+    expect(r.breaks.some((b) => b.length === 4 && b.pto === 1)).toBe(true);
+    expect(r.breaks.every((b) => b.pto === 1)).toBe(true);
   });
 
   it("nulla keretnél nincs tervezett nap", () => {
