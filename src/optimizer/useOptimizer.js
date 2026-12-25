@@ -8,9 +8,10 @@ const spawn = () =>
  * Az összes stratégiát egy Web Workerben számolja, hogy nagy keret vagy havi
  * korlát mellett se akadjon a felület. A `params` objektumnak memoizáltnak
  * kell lennie: amíg a legutóbbi válasz nem ehhez a `params`-hoz tartozik,
- * `pending` igaz.
+ * `pending` igaz. Az `answered` az a `params`, amihez a `results` tartozik, az
+ * első válaszig null.
  * @param {{ days: any[], before: any[], after: any[], budget: number, today: string, maxPerMonth: number | null }} params
- * @returns {{ results: Record<string, any> | null, pending: boolean, failed: boolean }}
+ * @returns {{ answered: typeof params | null, results: Record<string, any> | null, pending: boolean, failed: boolean }}
  */
 export function useOptimizer(params) {
   const [answer, setAnswer] = useState({ params: null, results: null });
@@ -26,6 +27,7 @@ export function useOptimizer(params) {
 
   const pending = answer.params !== params;
   return {
+    answered: answer.params,
     results: answer.results,
     pending,
     failed: !pending && !answer.results,

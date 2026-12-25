@@ -68,27 +68,35 @@ export default function App() {
     }),
     [calendar, before, after, plan.budget, today, monthCap],
   );
-  const { results, pending, failed } = useOptimizer(params);
+  const { answered, results, pending, failed } = useOptimizer(params);
+
+  // Évváltáskor az előző év marad a naptárban, amíg az új terv elkészül, így a
+  // napok és a javaslat egyszerre váltanak.
+  const otherYear =
+    answered !== null && answered.days[0].date !== calendar[0].date;
+  const view = otherYear ? answered : params;
 
   const active = usableStrategy(results, strategy);
   const result = results?.[active] ?? null;
   const days = useMemo(() => {
-    if (!result) return calendar;
+    if (!result) return view.days;
     const planned = new Set(
       result.days.filter((d) => d.planned).map((d) => d.date),
     );
-    return calendar.map((d) =>
+    return view.days.map((d) =>
       planned.has(d.date) && !d.isOff && !d.pto ? { ...d, planned: true } : d,
     );
-  }, [calendar, result]);
+  }, [view.days, result]);
   // Az évhatáron átnyúló szünet szomszéd évi napjai is látszanak a naptárban.
-  // Évváltás után az előző év eredménye még él, abból nem kell semmi.
-  const breaks = result?.days[0].date === calendar[0].date ? result.breaks : [];
+  const breaks = result?.breaks ?? [];
   const inBreak = (d) =>
     breaks.some((b) => b.start <= d.date && d.date <= b.end);
   const booked = plan.pto.length;
   const [undo, setUndo] = useState(null);
   const canUndo = undo?.year === year && booked === 0;
+
+  // Az első terv előtt nincs mit mutatni: a számok és a jelölések csak ugranának.
+  if (!answered) return null;
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-12 px-4 py-12 lg:px-8">
@@ -163,10 +171,10 @@ export default function App() {
           <section aria-label="Naptár">
             <Legend />
             <YearCalendar
-              year={year}
+              year={Number(view.days[0].date.slice(0, 4))}
               days={days}
-              leading={before.filter(inBreak)}
-              trailing={after.filter(inBreak)}
+              leading={view.before.filter(inBreak)}
+              trailing={view.after.filter(inBreak)}
               today={today}
               onToggle={(date) => dispatch({ type: "togglePto", date })}
               actions={
