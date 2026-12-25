@@ -15,17 +15,19 @@
   --color-fill: var(--fill);
   --color-fill-strong: var(--fill-strong);
   --color-field: var(--field);
-  --color-separator: var(--separator);
+  --color-field-hover: var(--field-hover);
   --color-negative: var(--sys-red);
-  --color-sys-blue: var(--sys-blue);
-  --color-sys-blue-text: var(--sys-blue-text);
   --color-sys-blue-solid: var(--sys-blue-solid);
+  --color-planned: var(--planned);
   --color-sys-green: var(--sys-green);
   --color-sys-orange: var(--sys-orange);
   --color-sys-red: var(--sys-red);
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
+  --radius-*: initial;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
   --radius-lg: 0.625rem;
 
   --text-xs: 0.8125rem;
@@ -49,10 +51,10 @@
   --fill: light-dark(rgb(120 120 128 / 0.12), rgb(120 120 128 / 0.2));
   --fill-strong: light-dark(rgb(120 120 128 / 0.2), rgb(120 120 128 / 0.32));
   --field: light-dark(#ffffff, #3a3a3c);
-  --separator: light-dark(rgb(60 60 67 / 0.2), rgb(150 150 160 / 0.28));
+  --field-hover: light-dark(#f2f2f3, #48484a);
   --sys-blue: light-dark(#007aff, #0a84ff);
-  --sys-blue-text: light-dark(#0058d0, #409cff);
-  --sys-blue-solid: #0071e3;
+  --sys-blue-solid: light-dark(#0071e3, #0a7aff);
+  --planned: #0071e3;
   --sys-green: light-dark(#1f7f37, #30d158);
   --sys-orange: light-dark(#ad2c00, #ff9f0a);
   --sys-red: light-dark(#bf0012, #ff6961);
@@ -79,6 +81,11 @@ h3 {
 p,
 li {
   text-wrap: pretty;
+}
+
+:focus-visible {
+  outline: 2px solid var(--sys-blue);
+  outline-offset: 2px;
 }
 
 ::selection {

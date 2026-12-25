@@ -15,9 +15,6 @@ import Stats from "./components/Stats.jsx";
 import { buttonClass } from "./components/controls.js";
 import StrategyPicker from "./components/StrategyPicker.jsx";
 
-const disabledClass =
-  "disabled:cursor-not-allowed disabled:text-foreground-subtle disabled:inset-ring-foreground/10";
-
 /** Ennyi napot lát az optimalizáló a szomszédos évekből. */
 const CONTEXT_DAYS = 14;
 
@@ -132,7 +129,7 @@ export default function App() {
       </header>
 
       <div className="flex flex-col gap-12 lg:flex-row lg:items-start">
-        <aside className="flex flex-col gap-10 lg:w-80 lg:shrink-0">
+        <aside className="flex flex-col gap-8 lg:sticky lg:top-0 lg:-mx-3 lg:-my-6 lg:max-h-dvh lg:w-86 lg:shrink-0 lg:overflow-y-auto lg:px-3 lg:py-6">
           <Section title="Mennyi szabid van?">
             <Budget
               monthLimit={monthLimit}
@@ -154,11 +151,10 @@ export default function App() {
           </Section>
           <Section title="Munkarend módosítása" collapsible>
             <p className="mb-6 text-sm text-foreground-secondary">
-              Ledolgozós szombatok és áthelyezett pihenőnapok. Az optimalizáló
-              ezeket is figyelembe veszi.{" "}
+              Ledolgozós szombatok és áthelyezett pihenőnapok.{" "}
               {hasWorkCalendar(year)
-                ? `A ${year}. évi munkarend-rendelet napjai előre be vannak töltve.`
-                : `Ehhez az évhez nincs beépített munkarend-rendelet: ha lesz áthelyezett munkanap, itt tudod megadni.`}
+                ? "Az évi rendelet napjai már benne vannak."
+                : "Ehhez az évhez még nincs beépített rendelet."}
             </p>
             <WorkCalendarEditor
               year={year}
@@ -174,20 +170,14 @@ export default function App() {
           className="flex min-w-0 flex-1 flex-col gap-12"
         >
           <Section
-            title="Szünetek"
+            title="Javasolt terv"
             aside={
               <span role="status" className="text-foreground-secondary">
                 {pending ? "Számolás…" : ""}
               </span>
             }
           >
-            {failed && (
-              <p role="alert" className="text-negative">
-                A számolás nem sikerült. Próbáld kisebb kerettel vagy havi
-                korlát nélkül.
-              </p>
-            )}
-            {result && <Stats stats={result.stats} />}
+            <Stats stats={result?.stats ?? null} failed={failed} />
           </Section>
 
           <section aria-label="Naptár">
@@ -200,27 +190,21 @@ export default function App() {
               today={today}
               onToggle={onToggle}
               actions={
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    disabled={!canUndo}
-                    onClick={() => dispatch({ type: "setPto", pto: undo.pto })}
-                    className={`${buttonClass} ${disabledClass}`}
-                  >
-                    Visszavonás
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!hasMarks}
-                    onClick={() => {
-                      setUndo({ year, pto: plan.pto });
-                      dispatch({ type: "clearPto" });
-                    }}
-                    className={`${buttonClass} ${disabledClass}`}
-                  >
-                    Jelölések törlése
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  disabled={!hasMarks && !canUndo}
+                  onClick={() => {
+                    if (canUndo) {
+                      dispatch({ type: "setPto", pto: undo.pto });
+                      return;
+                    }
+                    setUndo({ year, pto: plan.pto });
+                    dispatch({ type: "clearPto" });
+                  }}
+                  className={`${buttonClass} w-44 shrink-0`}
+                >
+                  {canUndo ? "Visszavonás" : "Jelölések törlése"}
+                </button>
               }
             />
           </section>

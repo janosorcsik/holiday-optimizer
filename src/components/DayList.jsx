@@ -1,15 +1,12 @@
 import { useMemo, useState } from "react";
-import { cn } from "../lib/cn.js";
 import { formatShort, pad, parseIso, toIso, weekday } from "../lib/date.js";
-import { buttonClass, fieldClass } from "./controls.js";
+import { primaryButtonClass } from "./controls.js";
+import NumberField from "./NumberField.jsx";
 
 /** Létező dátum az adott évben, különben null. */
 function isoOf(year, month, day) {
-  const m = Number(month);
-  const d = Number(day);
-  if (!Number.isInteger(m) || !Number.isInteger(d)) return null;
-  if (m < 1 || m > 12 || d < 1 || d > 31) return null;
-  const iso = `${year}-${pad(m)}-${pad(d)}`;
+  if (month === null || day === null) return null;
+  const iso = `${year}-${pad(month)}-${pad(day)}`;
   return toIso(parseIso(iso)) === iso ? iso : null;
 }
 
@@ -19,20 +16,20 @@ const DUPLICATE = "Ez a nap már szerepel a listában.";
  * @param {{ title: string, dates: string[], year: number, check: (date: string) => string | null, onAdd: (date: string) => void, onRemove: (date: string) => void }} props
  */
 function DayList({ title, dates, year, check, onAdd, onRemove }) {
-  const [month, setMonth] = useState("");
-  const [day, setDay] = useState("");
+  const [month, setMonth] = useState(/** @type {number | null} */ (null));
+  const [day, setDay] = useState(/** @type {number | null} */ (null));
   const iso = isoOf(year, month, day);
   const problem = iso === null ? null : check(iso);
   const valid = iso !== null && problem === null;
-  const filled = month !== "" && day !== "";
+  const filled = month !== null && day !== null;
   const hint = problem
     ? problem
     : filled && iso === null
       ? "Ilyen dátum nincs ebben az évben."
-      : month === "" && day === ""
+      : month === null && day === null
         ? "Add meg a hónapot és a napot."
         : !filled
-          ? month === ""
+          ? month === null
             ? "Add meg a hónapot is."
             : "Add meg a napot is."
           : "";
@@ -47,14 +44,14 @@ function DayList({ title, dates, year, check, onAdd, onRemove }) {
         {dates.map((d) => (
           <li
             key={d}
-            className="flex items-center gap-1 rounded-lg bg-fill py-1 pr-1 pl-2.5 text-sm text-foreground tabular-nums"
+            className="flex items-center gap-1 rounded-lg bg-fill py-1 pr-1 pl-2.5 text-sm tabular-nums"
           >
             {formatShort(d)}
             <button
               type="button"
               aria-label={`${formatShort(d)} törlése`}
               onClick={() => onRemove(d)}
-              className="flex size-9 items-center justify-center rounded-md text-foreground-secondary transition-colors duration-150 ease-out hover:bg-fill-strong hover:text-foreground focus-visible:outline-2 focus-visible:outline-sys-blue"
+              className="relative flex size-7 cursor-pointer items-center justify-center rounded-md text-foreground-secondary transition-colors duration-150 ease-out before:absolute before:-inset-2 hover:bg-fill-strong hover:text-foreground"
             >
               ×
             </button>
@@ -62,50 +59,42 @@ function DayList({ title, dates, year, check, onAdd, onRemove }) {
         ))}
       </ul>
       <form
-        className="mt-3 flex gap-3"
+        className="mt-3 flex flex-wrap gap-3"
         onSubmit={(e) => {
           e.preventDefault();
           if (!valid) return;
           onAdd(iso);
-          setMonth("");
-          setDay("");
+          setMonth(null);
+          setDay(null);
         }}
       >
-        <input
-          type="number"
-          inputMode="numeric"
-          aria-label={`${title}: hónap`}
-          aria-invalid={isError || undefined}
+        <NumberField
+          label={`${title}: hónap`}
+          invalid={isError}
           placeholder="hó"
           min={1}
           max={12}
+          allowEmpty
           value={month}
-          onChange={(e) => setMonth(e.target.value)}
-          className={cn(fieldClass, "w-20")}
+          onChange={setMonth}
         />
-        <input
-          type="number"
-          inputMode="numeric"
-          aria-label={`${title}: nap`}
-          aria-invalid={isError || undefined}
+        <NumberField
+          label={`${title}: nap`}
+          invalid={isError}
           placeholder="nap"
           min={1}
           max={31}
+          allowEmpty
           value={day}
-          onChange={(e) => setDay(e.target.value)}
-          className={cn(fieldClass, "w-20")}
+          onChange={setDay}
         />
-        <button
-          type="submit"
-          disabled={!valid}
-          className={`${buttonClass} bg-sys-blue-solid text-white inset-ring-0 hover:text-white hover:opacity-90 disabled:bg-fill-strong disabled:text-foreground-secondary disabled:opacity-60`}
-        >
+        <button type="submit" disabled={!valid} className={primaryButtonClass}>
           Hozzáadás
         </button>
       </form>
       <p
         role={isError ? "alert" : undefined}
-        className={`mt-2 min-h-5 text-sm ${isError ? "text-negative" : "text-foreground-secondary"}`}
+        className={`mt-2 min-h-10 text-sm ${isError ? "text-negative" : "text-foreground-secondary"}`}
       >
         {hint}
       </p>

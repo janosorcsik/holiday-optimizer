@@ -5,13 +5,11 @@ export default function Section({
   collapsible = false,
   children,
 }) {
-  const heading = (
-    <h2 className="text-base font-semibold text-foreground">{title}</h2>
-  );
+  const heading = <h2 className="text-base font-semibold">{title}</h2>;
   if (collapsible)
     return (
       <details>
-        <summary className="mb-3 min-h-11 cursor-pointer content-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sys-blue [&>h2]:inline">
+        <summary className="mb-3 min-h-11 cursor-pointer content-center rounded-lg transition-colors duration-150 ease-out hover:text-foreground-secondary [&>h2]:inline">
           {heading}
         </summary>
         {children}

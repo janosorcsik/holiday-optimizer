@@ -4,26 +4,27 @@ import { describeDay } from "../lib/describeDay.js";
 import { MONTHS, WEEKDAYS, weekday } from "../lib/date.js";
 import DayCell from "./DayCell.jsx";
 
-function runKey(day) {
-  if (day.pto) return "pto";
-  if (day.planned) return "planned";
-  if (day.kind === "holiday") return "holiday";
-  if (day.kind === "weekend") return "weekend";
-  return null;
-}
+const isFree = (day) => day.isOff || day.pto || day.planned;
+
+/** Hat hét. Minden hónap ennyi helyet kap, így évváltáskor sem ugrik a naptár. */
+const CELLS = 42;
 
 const NO_DAYS = [];
 
-/** A `before` és az `after` a szomszéd év napjai: látszanak, de nem jelölhetők. */
+/**
+ * A `before` és az `after` a szomszéd év napjai: látszanak, de nem jelölhetők.
+ * Csak annyi fér ki belőlük, amennyi nem tolja el a hónap saját napjait.
+ */
 function MonthGrid({ index, days, before, after, today, tabStop }) {
-  const cells = [...before, ...days, ...after];
-  const lead = (weekday(cells[0].date) + 6) % 7;
+  const offset = (weekday(days[0].date) + 6) % 7;
+  const head = offset > 0 ? before.slice(-offset) : NO_DAYS;
+  const tail = after.slice(0, CELLS - offset - days.length);
+  const cells = [...head, ...days, ...tail];
+  const lead = offset - head.length;
   return (
     <div className="max-w-96">
-      <h3 className="mb-3 text-base font-medium text-foreground-secondary capitalize">
-        {MONTHS[index]}
-      </h3>
-      <div className="grid grid-cols-7 gap-y-0">
+      <h3 className="mb-3 text-base font-medium capitalize">{MONTHS[index]}</h3>
+      <div className="grid grid-cols-7">
         {WEEKDAYS.map((w) => (
           <span
             key={w}
@@ -36,27 +37,22 @@ function MonthGrid({ index, days, before, after, today, tabStop }) {
           <span key={`lead-${i}`} />
         ))}
         {cells.map((d, i) => {
-          const col = (lead + i) % 7;
-          const key = runKey(d);
+          const free = isFree(d);
           return (
             <DayCell
               key={d.date}
               day={d}
               today={today}
-              outside={i < before.length || i >= before.length + days.length}
+              outside={i < head.length || i >= head.length + days.length}
               tabbable={d.date === tabStop}
-              joinPrev={
-                Boolean(key) && col > 0 && i > 0 && runKey(cells[i - 1]) === key
-              }
-              joinNext={
-                Boolean(key) &&
-                col < 6 &&
-                i < cells.length - 1 &&
-                runKey(cells[i + 1]) === key
-              }
+              joinPrev={free && i > 0 && isFree(cells[i - 1])}
+              joinNext={free && i < cells.length - 1 && isFree(cells[i + 1])}
             />
           );
         })}
+        {Array.from({ length: CELLS - lead - cells.length }, (_, i) => (
+          <span key={`rest-${i}`} className="aspect-square min-h-8" />
+        ))}
       </div>
     </div>
   );
@@ -106,8 +102,11 @@ export default function YearCalendar({
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p className="min-h-6 text-foreground-secondary" aria-live="off">
+      <div className="mb-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p
+          className="line-clamp-2 min-h-12 text-foreground-secondary sm:line-clamp-1 sm:min-h-0"
+          aria-live="off"
+        >
           {shown ? describeDay(shown) : HINT}
         </p>
         {actions}
@@ -115,7 +114,7 @@ export default function YearCalendar({
       <div
         role="group"
         aria-label={`${year} naptár, a napok között a nyílbillentyűkkel léphetsz`}
-        className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-x-6 gap-y-10 sm:gap-x-10"
+        className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-6 sm:gap-x-10"
         onMouseOver={inspect}
         onMouseLeave={() => setActive(null)}
         onFocus={(e) => {

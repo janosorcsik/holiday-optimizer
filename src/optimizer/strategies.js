@@ -7,7 +7,7 @@
 export const STRATEGIES = {
   balanced: {
     label: "Kiegyensúlyozott",
-    hint: "A keret fele egy hosszabb szabadságra, a többi hosszú hétvégékre.",
+    hint: "Hosszú és rövid is",
     phases: [
       {
         share: 0.5,
@@ -32,7 +32,7 @@ export const STRATEGIES = {
   },
   longWeekends: {
     label: "Hosszú hétvégék",
-    hint: "Minél több 3–4 napos hosszú hétvége, egy-egy péntek vagy hétfő kivételével.",
+    hint: "3–4 napos szünetek",
     min: 3,
     max: 4,
     bonus: 6,
@@ -43,7 +43,7 @@ export const STRATEGIES = {
   },
   miniBreaks: {
     label: "Mini szünetek",
-    hint: "5–6 napos szünetek, köztük legalább egy hét kihagyással.",
+    hint: "5–6 napos szünetek",
     min: 5,
     max: 6,
     bonus: 8,
@@ -53,7 +53,7 @@ export const STRATEGIES = {
   },
   weekLong: {
     label: "Egyhetes szünetek",
-    hint: "7–9 napos szünetek, köztük legalább egy hét kihagyással.",
+    hint: "7–9 napos szünetek",
     min: 7,
     max: 9,
     bonus: 10,
@@ -63,7 +63,7 @@ export const STRATEGIES = {
   },
   extended: {
     label: "Hosszú szabadság",
-    hint: "Kevesebb, de 10–15 napos szünet, köztük legalább két hét kihagyással.",
+    hint: "10–15 napos szünetek",
     min: 10,
     max: 15,
     bonus: 14,
