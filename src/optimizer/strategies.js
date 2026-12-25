@@ -94,10 +94,3 @@ export function usableStrategy(results, selected) {
 
 /** Ennél rövidebb szabad blokk nem számít szünetnek. */
 export const MIN_BREAK = 3;
-
-export function breakType(length) {
-  if (length >= 10) return "Hosszú szabadság";
-  if (length >= 7) return "Egyhetes szünet";
-  if (length >= 5) return "Mini szünet";
-  return "Hosszú hétvége";
-}

@@ -61,7 +61,7 @@ export default function Budget({
   return (
     <div className="flex flex-col gap-3">
       <label className="flex items-center justify-between gap-4">
-        Hány nap szabid van idén?
+        Szabadnapok az évben
         <NumberField
           value={budget}
           min={0}

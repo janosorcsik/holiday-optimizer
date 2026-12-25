@@ -2,7 +2,6 @@ import {
   STRATEGIES,
   DEFAULT_STRATEGY,
   MIN_BREAK,
-  breakType,
   strategyPhases,
 } from "./strategies.js";
 import { searchPlan } from "./search.js";
@@ -63,7 +62,8 @@ export function optimize({
   const stats = {
     totalDaysOff: breaks.reduce((sum, b) => sum + b.length, 0),
     breaks: breaks.length,
-    gain: breaks.reduce((sum, b) => sum + b.length - b.pto, 0),
+    pto: breaks.reduce((sum, b) => sum + b.pto, 0),
+    longest: Math.max(0, ...breaks.map((b) => b.earlier + b.length + b.later)),
     booked,
     planned,
     remaining: budget - booked - planned,
@@ -147,8 +147,6 @@ function buildBreaks(days, start, end) {
         later: Math.max(0, j + 1 - end),
         pto: inYear.filter(isPto).length,
         planned: inYear.filter((d) => d.planned).length,
-        labels: [...new Set(slice.map((d) => d.label).filter(Boolean))],
-        type: breakType(slice.length),
       });
     }
   }

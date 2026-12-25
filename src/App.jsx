@@ -11,7 +11,7 @@ import Budget, { BUDGET_MAX } from "./components/Budget.jsx";
 import WorkCalendarEditor from "./components/DayList.jsx";
 import YearCalendar from "./components/YearCalendar.jsx";
 import Legend from "./components/Legend.jsx";
-import { Stats, BreakTable } from "./components/Results.jsx";
+import Stats from "./components/Stats.jsx";
 import { buttonClass } from "./components/controls.js";
 import StrategyPicker from "./components/StrategyPicker.jsx";
 
@@ -157,6 +157,23 @@ export default function App() {
           className="flex min-w-0 flex-1 flex-col gap-12"
         >
           <Section
+            title="Szünetek"
+            aside={
+              <span role="status" className="text-foreground-secondary">
+                {pending ? "Számolás…" : ""}
+              </span>
+            }
+          >
+            {failed && (
+              <p role="alert" className="text-negative">
+                A számolás nem sikerült. Próbáld kisebb kerettel vagy havi
+                korlát nélkül.
+              </p>
+            )}
+            {result && <Stats stats={result.stats} />}
+          </Section>
+
+          <Section
             title={`${year} naptár`}
             aside={
               <div className="flex gap-2">
@@ -191,28 +208,6 @@ export default function App() {
               today={today}
               onToggle={onToggle}
             />
-          </Section>
-
-          <Section
-            title="Szünetek"
-            aside={
-              <span role="status" className="text-foreground-secondary">
-                {pending ? "Számolás…" : ""}
-              </span>
-            }
-          >
-            {failed && (
-              <p role="alert" className="text-negative">
-                A számolás nem sikerült. Próbáld kisebb kerettel vagy havi
-                korlát nélkül.
-              </p>
-            )}
-            {result && (
-              <div className="flex flex-col gap-6">
-                <Stats stats={result.stats} />
-                <BreakTable breaks={result.breaks} />
-              </div>
-            )}
           </Section>
 
           <Section title="Munkarend módosítása">

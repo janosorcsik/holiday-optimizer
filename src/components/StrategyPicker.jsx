@@ -32,9 +32,12 @@ export default function StrategyPicker({ value, results, onChange }) {
               >
                 {misfit ? MISFIT[misfit] : s.hint}
               </span>
-            </span>
-            <span className="text-right text-sm text-foreground-secondary tabular-nums">
-              {result && !misfit ? `+${result.stats.gain} nap` : ""}
+              {result && !misfit && result.stats.breaks > 0 && (
+                <span className="mt-0.5 block text-sm tabular-nums">
+                  {result.stats.breaks} szünet, a leghosszabb{" "}
+                  {result.stats.longest} nap
+                </span>
+              )}
             </span>
           </label>
         );

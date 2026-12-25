@@ -260,7 +260,7 @@ describe("optimize", () => {
       }),
     ]);
     expect(r.stats.totalDaysOff).toBe(3);
-    expect(r.stats.gain).toBe(0);
+    expect(r.stats.longest).toBe(6);
   });
 
   it("jelzi, ha a szabi már csak a stratégiánál hosszabb szünetekbe fér", () => {
@@ -358,7 +358,8 @@ describe("optimize", () => {
         pto: 1,
       }),
     ]);
-    expect(r.stats.gain).toBe(3);
+    expect(r.stats.pto).toBe(1);
+    expect(r.stats.longest).toBe(12);
   });
 });
 
