@@ -12,10 +12,5 @@ const workCalendar = {
 /** Van-e az évre beépített rendelet szerinti munkarend. */
 export const hasWorkCalendar = (year) => Object.hasOwn(workCalendar, year);
 
-export function getWorkCalendar(year) {
-  const entry = workCalendar[year];
-  return {
-    workingSaturdays: [...(entry?.workingSaturdays ?? [])],
-    restDays: [...(entry?.restDays ?? [])],
-  };
-}
+export const getWorkCalendar = (year) =>
+  workCalendar[year] ?? { workingSaturdays: [], restDays: [] };

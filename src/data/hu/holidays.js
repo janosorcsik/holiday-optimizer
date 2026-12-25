@@ -18,10 +18,10 @@ export function easterSunday(year) {
   return `${year}-${pad(month)}-${pad(day)}`;
 }
 
-/** @returns {{ date: string, name: string }[]} */
+/** @returns {Map<string, string>} dátum → név */
 export function getHolidays(year) {
   const easter = easterSunday(year);
-  const list = [
+  const holidays = new Map([
     [`${year}-01-01`, "Újév"],
     [`${year}-03-15`, "Nemzeti ünnep"],
     [`${year}-05-01`, "A munka ünnepe"],
@@ -30,14 +30,12 @@ export function getHolidays(year) {
     [`${year}-11-01`, "Mindenszentek"],
     [`${year}-12-25`, "Karácsony"],
     [`${year}-12-26`, "Karácsony másnapja"],
+    [addDays(easter, -2), "Nagypéntek"],
     [easter, "Húsvétvasárnap"],
     [addDays(easter, 1), "Húsvéthétfő"],
     [addDays(easter, 49), "Pünkösdvasárnap"],
     [addDays(easter, 50), "Pünkösdhétfő"],
-  ];
-  if (year >= 2017) list.push([addDays(easter, -2), "Nagypéntek"]);
-  if (year >= 2026) list.push([`${year}-12-24`, "Szenteste"]);
-  return list
-    .sort((x, y) => (x[0] < y[0] ? -1 : 1))
-    .map(([date, name]) => ({ date, name }));
+  ]);
+  if (year >= 2026) holidays.set(`${year}-12-24`, "Szenteste");
+  return holidays;
 }

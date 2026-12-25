@@ -11,7 +11,7 @@ describe("húsvét", () => {
 });
 
 describe("2026 ünnepek", () => {
-  const dates = getHolidays(2026).map((h) => h.date);
+  const holidays = getHolidays(2026);
   it("tartalmazza a rendelet szerinti napokat", () => {
     for (const d of [
       "2026-01-01",
@@ -27,12 +27,12 @@ describe("2026 ünnepek", () => {
       "2026-12-25",
       "2026-12-26",
     ]) {
-      expect(dates).toContain(d);
+      expect(holidays.has(d)).toBe(true);
     }
   });
   it("szenteste csak 2026-tól ünnep", () => {
-    expect(getHolidays(2025).map((h) => h.date)).not.toContain("2025-12-24");
-    expect(getHolidays(2027).map((h) => h.date)).toContain("2027-12-24");
+    expect(getHolidays(2025).has("2025-12-24")).toBe(false);
+    expect(getHolidays(2027).has("2027-12-24")).toBe(true);
   });
 });
 

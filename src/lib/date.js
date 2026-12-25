@@ -1,4 +1,4 @@
-const pad = (n) => String(n).padStart(2, "0");
+export const pad = (n) => String(n).padStart(2, "0");
 
 export const toIso = (d) => d.toISOString().slice(0, 10);
 export const parseIso = (iso) => new Date(`${iso}T00:00:00Z`);
@@ -48,5 +48,3 @@ export const MONTHS = [
 ];
 
 export const WEEKDAYS = ["H", "K", "Sze", "Cs", "P", "Szo", "V"];
-
-export { pad };

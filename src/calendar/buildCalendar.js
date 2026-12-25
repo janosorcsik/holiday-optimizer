@@ -12,7 +12,7 @@ import { getHolidays } from "../data/hu/holidays.js";
  * @returns {CalendarDay[]}
  */
 export function buildCalendar(year, { workingSaturdays, restDays, pto }) {
-  const holidays = new Map(getHolidays(year).map((h) => [h.date, h.name]));
+  const holidays = getHolidays(year);
   const rest = new Set(restDays);
   const working = new Set(workingSaturdays);
   const booked = new Set(pto);
