@@ -34,32 +34,28 @@ const TONES = {
   workday: { surface: "", ink: "text-foreground", hover: FILL_HOVER },
 };
 
-/** A kattintást, a fókuszt és a billentyűket a YearCalendar kezeli a data-date alapján. */
-function DayCell({ day, today, outside, tabbable, joinPrev, joinNext }) {
+/**
+ * A `data-free` alapján az egymás melletti szabad napok egy sávnak látszanak:
+ * a nagy lekerekítés csak a sáv elején és végén van (run-start, run-end).
+ * A kattintást, a fókuszt és a billentyűket a YearCalendar kezeli a data-date alapján.
+ */
+function DayCell({ day, today, outside, tabbable }) {
   const clickable = !day.isOff;
   const leave = (day.pto && "pto") || (day.planned && "planned");
   const { surface, ink, hover } = TONES[leave || day.kind];
   const faded = !leave && day.date < today;
-  const rounding = clsx(
-    joinPrev ? "rounded-l-none" : "rounded-l-lg",
-    joinNext ? "rounded-r-none" : "rounded-r-lg",
-  );
   return (
     <div
-      className={clsx(
-        "aspect-square min-h-8 py-0.5",
-        joinPrev ? "pl-0" : "pl-0.5",
-        joinNext ? "pr-0" : "pr-0.5",
-      )}
+      data-free={day.isOff || leave ? true : undefined}
+      className="aspect-square min-h-8 run-start:rounded-l-lg run-end:rounded-r-lg"
     >
       {outside ? (
         <span
           title={describeDay(day)}
           className={clsx(
-            "flex size-full items-center justify-center text-xs tabular-nums opacity-75",
+            "flex size-full items-center justify-center rounded-[inherit] text-xs tabular-nums",
             surface,
             ink,
-            rounding,
           )}
         >
           {Number(day.date.slice(8))}
@@ -74,10 +70,9 @@ function DayCell({ day, today, outside, tabbable, joinPrev, joinNext }) {
           aria-pressed={clickable ? Boolean(day.pto) : undefined}
           aria-disabled={clickable ? undefined : "true"}
           className={clsx(
-            "flex size-full items-center justify-center text-xs tabular-nums transition-[color,background-color,box-shadow] duration-150 ease-out focus-visible:outline-offset-1",
+            "flex size-full items-center justify-center rounded-[inherit] text-xs tabular-nums transition-[color,background-color,box-shadow] focus-visible:outline-offset-1",
             surface,
             faded ? "text-foreground-secondary" : ink,
-            rounding,
             clickable ? "cursor-pointer" : "cursor-default",
             hover,
             day.date === today && "underline decoration-2 underline-offset-4",

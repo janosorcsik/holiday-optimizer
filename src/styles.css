@@ -8,23 +8,32 @@
     -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue",
     system-ui, sans-serif;
 
-  --color-foreground: var(--label);
-  --color-foreground-secondary: var(--label-secondary);
-  --color-foreground-subtle: var(--label-tertiary);
-  --color-background: var(--bg);
-  --color-fill: var(--fill);
-  --color-fill-strong: var(--fill-strong);
-  --color-field: var(--field);
-  --color-field-hover: var(--field-hover);
-  --color-negative: var(--sys-red);
-  --color-sys-blue: var(--sys-blue);
-  --color-sys-blue-solid: var(--sys-blue-solid);
-  --color-planned: var(--planned);
-  --color-sys-green: var(--sys-green);
-  --color-sys-orange: var(--sys-orange);
-  --color-sys-red: var(--sys-red);
+  --color-background: light-dark(#ffffff, #1c1c1e);
+  --color-foreground: light-dark(#000000, #ffffff);
+  --color-foreground-secondary: light-dark(
+    rgb(60 60 67 / 0.8),
+    rgb(235 235 245 / 0.72)
+  );
+  --color-foreground-subtle: light-dark(
+    rgb(60 60 67 / 0.6),
+    rgb(235 235 245 / 0.6)
+  );
+  --color-fill: light-dark(rgb(120 120 128 / 0.12), rgb(120 120 128 / 0.2));
+  --color-fill-strong: light-dark(
+    rgb(120 120 128 / 0.2),
+    rgb(120 120 128 / 0.32)
+  );
+  --color-field: light-dark(#ffffff, #3a3a3c);
+  --color-field-hover: light-dark(#f2f2f3, #48484a);
+  --color-planned: #0071e3;
+  --color-sys-blue: light-dark(#007aff, #0a84ff);
+  --color-sys-blue-solid: light-dark(#0071e3, #0a7aff);
+  --color-sys-green: light-dark(#1f7f37, #30d158);
+  --color-sys-orange: light-dark(#ad2c00, #ff9f0a);
+  --color-sys-red: light-dark(#bf0012, #ff6961);
+  --color-negative: var(--color-sys-red);
 
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --default-transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 
   --radius-*: initial;
   --radius-sm: 0.25rem;
@@ -41,36 +50,25 @@
   --text-2xl--line-height: calc(2.5 / 2.125);
 }
 
+/* Egymás melletti szabad napok sávjának első és utolsó napja. */
+@custom-variant run-start (&:not([data-free] + [data-free]));
+@custom-variant run-end (&:not([data-free]:has(+ [data-free])));
+
 :root {
   color-scheme: light dark;
-  accent-color: var(--sys-blue);
-  scrollbar-color: var(--fill-strong) transparent;
-  --bg: light-dark(#ffffff, #1c1c1e);
-  --label: light-dark(#000000, #ffffff);
-  --label-secondary: light-dark(rgb(60 60 67 / 0.72), rgb(235 235 245 / 0.72));
-  --label-tertiary: light-dark(rgb(60 60 67 / 0.6), rgb(235 235 245 / 0.6));
-  --fill: light-dark(rgb(120 120 128 / 0.12), rgb(120 120 128 / 0.2));
-  --fill-strong: light-dark(rgb(120 120 128 / 0.2), rgb(120 120 128 / 0.32));
-  --field: light-dark(#ffffff, #3a3a3c);
-  --field-hover: light-dark(#f2f2f3, #48484a);
-  --sys-blue: light-dark(#007aff, #0a84ff);
-  --sys-blue-solid: light-dark(#0071e3, #0a7aff);
-  --planned: #0071e3;
-  --sys-green: light-dark(#1f7f37, #30d158);
-  --sys-orange: light-dark(#ad2c00, #ff9f0a);
-  --sys-red: light-dark(#bf0012, #ff6961);
+  accent-color: var(--color-sys-blue);
+  scrollbar-color: var(--color-fill-strong) transparent;
 }
 
 html {
   scrollbar-gutter: stable;
-  -webkit-text-size-adjust: 100%;
 }
 
 html,
 body {
   overflow-x: clip;
-  background: var(--bg);
-  color: var(--label);
+  background: var(--color-background);
+  color: var(--color-foreground);
 }
 
 h1,
@@ -85,19 +83,10 @@ li {
 }
 
 :focus-visible {
-  outline: 2px solid var(--sys-blue);
+  outline: 2px solid var(--color-sys-blue);
   outline-offset: 2px;
 }
 
 ::selection {
-  background: color-mix(in oklab, var(--sys-blue) 30%, transparent);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  :root {
-    interpolate-size: allow-keywords;
-  }
-  * {
-    transition-timing-function: var(--ease-out);
-  }
+  background: color-mix(in oklab, var(--color-sys-blue) 30%, transparent);
 }

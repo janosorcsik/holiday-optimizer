@@ -9,7 +9,7 @@ export default function Section({
   if (collapsible)
     return (
       <details>
-        <summary className="mb-3 min-h-11 cursor-pointer content-center rounded-lg transition-colors duration-150 ease-out hover:text-foreground-secondary [&>h2]:inline">
+        <summary className="mb-3 min-h-11 cursor-pointer content-center rounded-lg transition-colors hover:text-foreground-secondary [&>h2]:inline">
           {heading}
         </summary>
         {children}

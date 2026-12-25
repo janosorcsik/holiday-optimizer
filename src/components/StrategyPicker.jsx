@@ -14,7 +14,7 @@ export default function StrategyPicker({ value, results, onChange }) {
         return (
           <label
             key={key}
-            className="grid grid-cols-[auto_1fr_auto] gap-x-3 rounded-lg px-3 py-2.5 whitespace-nowrap tabular-nums transition-colors duration-150 ease-out has-checked:bg-fill has-enabled:cursor-pointer has-enabled:not-has-checked:hover:bg-fill/50 has-disabled:cursor-not-allowed has-disabled:text-foreground-subtle"
+            className="grid grid-cols-[auto_1fr_auto] gap-x-3 rounded-lg px-3 py-2.5 whitespace-nowrap tabular-nums transition-colors has-checked:bg-fill has-enabled:cursor-pointer has-enabled:not-has-checked:hover:bg-fill/50 has-disabled:cursor-not-allowed has-disabled:text-foreground-subtle"
           >
             <input
               type="radio"

@@ -4,8 +4,6 @@ import { describeDay } from "../lib/describeDay.js";
 import { MONTHS, WEEKDAYS, weekday } from "../lib/date.js";
 import DayCell from "./DayCell.jsx";
 
-const isFree = (day) => day.isOff || day.pto || day.planned;
-
 /** Hat hét. Minden hónap ennyi helyet kap, így évváltáskor sem ugrik a naptár. */
 const CELLS = 42;
 
@@ -24,7 +22,7 @@ function MonthGrid({ index, days, before, after, today, tabStop }) {
   return (
     <div className="max-w-96">
       <h3 className="mb-3 text-base font-medium capitalize">{MONTHS[index]}</h3>
-      <div className="grid grid-cols-7">
+      <div className="grid grid-cols-7 gap-y-2">
         {WEEKDAYS.map((w) => (
           <span
             key={w}
@@ -36,20 +34,15 @@ function MonthGrid({ index, days, before, after, today, tabStop }) {
         {Array.from({ length: lead }, (_, i) => (
           <span key={`lead-${i}`} />
         ))}
-        {cells.map((d, i) => {
-          const free = isFree(d);
-          return (
-            <DayCell
-              key={d.date}
-              day={d}
-              today={today}
-              outside={i < head.length || i >= head.length + days.length}
-              tabbable={d.date === tabStop}
-              joinPrev={free && i > 0 && isFree(cells[i - 1])}
-              joinNext={free && i < cells.length - 1 && isFree(cells[i + 1])}
-            />
-          );
-        })}
+        {cells.map((d, i) => (
+          <DayCell
+            key={d.date}
+            day={d}
+            today={today}
+            outside={i < head.length || i >= head.length + days.length}
+            tabbable={d.date === tabStop}
+          />
+        ))}
         {Array.from({ length: CELLS - lead - cells.length }, (_, i) => (
           <span key={`rest-${i}`} className="aspect-square min-h-8" />
         ))}
@@ -70,11 +63,11 @@ function cellOf(event) {
 export default function YearCalendar({
   year,
   days,
-  leading = NO_DAYS,
-  trailing = NO_DAYS,
+  leading,
+  trailing,
   today,
   onToggle,
-  actions = null,
+  actions,
 }) {
   const [active, setActive] = useState(null);
   const [focused, setFocused] = useState(null);
@@ -103,10 +96,7 @@ export default function YearCalendar({
   return (
     <div>
       <div className="mb-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p
-          className="line-clamp-2 min-h-12 text-foreground-secondary sm:line-clamp-1 sm:min-h-0"
-          aria-live="off"
-        >
+        <p className="line-clamp-2 min-h-12 text-foreground-secondary sm:line-clamp-1 sm:min-h-0">
           {shown ? describeDay(shown) : HINT}
         </p>
         {actions}
@@ -114,7 +104,7 @@ export default function YearCalendar({
       <div
         role="group"
         aria-label={`${year} naptár, a napok között a nyílbillentyűkkel léphetsz`}
-        className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-6 sm:gap-x-10"
+        className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-6 sm:gap-x-10 pointer-coarse:grid-cols-[repeat(auto-fill,minmax(min(100%,21rem),1fr))]"
         onMouseOver={inspect}
         onMouseLeave={() => setActive(null)}
         onFocus={(e) => {
