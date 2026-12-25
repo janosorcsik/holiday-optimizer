@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { cn } from "../lib/cn.js";
 import { formatShort, pad, parseIso, toIso, weekday } from "../lib/date.js";
 import { buttonClass, fieldClass } from "./controls.js";
 
@@ -80,7 +81,7 @@ function DayList({ title, dates, year, check, onAdd, onRemove }) {
           max={12}
           value={month}
           onChange={(e) => setMonth(e.target.value)}
-          className={fieldClass}
+          className={cn(fieldClass, "w-20")}
         />
         <input
           type="number"
@@ -92,7 +93,7 @@ function DayList({ title, dates, year, check, onAdd, onRemove }) {
           max={31}
           value={day}
           onChange={(e) => setDay(e.target.value)}
-          className={fieldClass}
+          className={cn(fieldClass, "w-20")}
         />
         <button
           type="submit"
@@ -134,7 +135,7 @@ export default function WorkCalendarEditor({ year, plan, calendar, dispatch }) {
     return null;
   };
   return (
-    <div className="grid gap-8 md:grid-cols-2">
+    <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-1">
       <DayList
         title="Ledolgozós szombatok"
         dates={plan.workingSaturdays}

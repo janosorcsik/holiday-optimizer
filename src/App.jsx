@@ -152,6 +152,21 @@ export default function App() {
               onChange={(value) => dispatch({ type: "strategy", value })}
             />
           </Section>
+          <Section title="Munkarend módosítása" collapsible>
+            <p className="mb-6 text-sm text-foreground-secondary">
+              Ledolgozós szombatok és áthelyezett pihenőnapok. Az optimalizáló
+              ezeket is figyelembe veszi.{" "}
+              {hasWorkCalendar(year)
+                ? `A ${year}. évi munkarend-rendelet napjai előre be vannak töltve.`
+                : `Ehhez az évhez nincs beépített munkarend-rendelet: ha lesz áthelyezett munkanap, itt tudod megadni.`}
+            </p>
+            <WorkCalendarEditor
+              year={year}
+              plan={plan}
+              calendar={calendar}
+              dispatch={dispatch}
+            />
+          </Section>
         </aside>
 
         <main
@@ -175,32 +190,7 @@ export default function App() {
             {result && <Stats stats={result.stats} />}
           </Section>
 
-          <Section
-            title={`${year} naptár`}
-            aside={
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  disabled={!canUndo}
-                  onClick={() => dispatch({ type: "setPto", pto: undo.pto })}
-                  className={`${buttonClass} ${disabledClass}`}
-                >
-                  Visszavonás
-                </button>
-                <button
-                  type="button"
-                  disabled={!hasMarks}
-                  onClick={() => {
-                    setUndo({ year, pto: plan.pto });
-                    dispatch({ type: "clearPto" });
-                  }}
-                  className={`${buttonClass} ${disabledClass}`}
-                >
-                  Jelölések törlése
-                </button>
-              </div>
-            }
-          >
+          <section aria-label="Naptár">
             <Legend />
             <YearCalendar
               year={year}
@@ -209,24 +199,31 @@ export default function App() {
               trailing={trailing}
               today={today}
               onToggle={onToggle}
+              actions={
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={!canUndo}
+                    onClick={() => dispatch({ type: "setPto", pto: undo.pto })}
+                    className={`${buttonClass} ${disabledClass}`}
+                  >
+                    Visszavonás
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!hasMarks}
+                    onClick={() => {
+                      setUndo({ year, pto: plan.pto });
+                      dispatch({ type: "clearPto" });
+                    }}
+                    className={`${buttonClass} ${disabledClass}`}
+                  >
+                    Jelölések törlése
+                  </button>
+                </div>
+              }
             />
-          </Section>
-
-          <Section title="Munkarend módosítása">
-            <p className="mb-6 text-foreground-secondary">
-              Ledolgozós szombatok és áthelyezett pihenőnapok. Az optimalizáló
-              ezeket is figyelembe veszi.{" "}
-              {hasWorkCalendar(year)
-                ? `A ${year}. évi munkarend-rendelet napjai előre be vannak töltve.`
-                : `${year}-re nincs beépített munkarend-rendelet: ha lesz áthelyezett munkanap, itt tudod megadni.`}
-            </p>
-            <WorkCalendarEditor
-              year={year}
-              plan={plan}
-              calendar={calendar}
-              dispatch={dispatch}
-            />
-          </Section>
+          </section>
         </main>
       </div>
     </div>

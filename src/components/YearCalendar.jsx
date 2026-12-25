@@ -78,6 +78,7 @@ export default function YearCalendar({
   trailing = NO_DAYS,
   today,
   onToggle,
+  actions = null,
 }) {
   const [active, setActive] = useState(null);
   const [focused, setFocused] = useState(null);
@@ -105,9 +106,12 @@ export default function YearCalendar({
 
   return (
     <div>
-      <p className="mb-6 min-h-6 text-foreground-secondary" aria-live="off">
-        {shown ? describeDay(shown) : HINT}
-      </p>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p className="min-h-6 text-foreground-secondary" aria-live="off">
+          {shown ? describeDay(shown) : HINT}
+        </p>
+        {actions}
+      </div>
       <div
         role="group"
         aria-label={`${year} naptár, a napok között a nyílbillentyűkkel léphetsz`}
