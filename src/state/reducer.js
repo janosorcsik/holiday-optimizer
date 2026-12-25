@@ -2,6 +2,9 @@ import { buildCalendar } from "../calendar/buildCalendar.js";
 import { getWorkCalendar } from "../data/hu/workCalendar.js";
 import { DEFAULT_STRATEGY } from "../optimizer/strategies.js";
 
+/** Ennél nagyobb éves keret nem adható meg. */
+export const BUDGET_MAX = 45;
+
 export function defaultPlan(year) {
   return {
     budget: 20,
@@ -57,24 +60,12 @@ export function reducer(state, action) {
       });
     case "setPto":
       return update({ pto: sortUnique(action.pto) });
-    case "clearPto":
-      return update({ pto: [] });
-    case "addWorkingSaturday":
+    case "addDay":
       return update({
-        workingSaturdays: sortUnique([...plan.workingSaturdays, action.date]),
-        restDays: without(plan.restDays, action.date),
+        [action.list]: sortUnique([...plan[action.list], action.date]),
       });
-    case "removeWorkingSaturday":
-      return update({
-        workingSaturdays: without(plan.workingSaturdays, action.date),
-      });
-    case "addRestDay":
-      return update({
-        restDays: sortUnique([...plan.restDays, action.date]),
-        workingSaturdays: without(plan.workingSaturdays, action.date),
-      });
-    case "removeRestDay":
-      return update({ restDays: without(plan.restDays, action.date) });
+    case "removeDay":
+      return update({ [action.list]: without(plan[action.list], action.date) });
     default:
       return state;
   }

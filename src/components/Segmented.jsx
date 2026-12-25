@@ -1,38 +1,23 @@
-const STEPS = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
-
-export default function Segmented({ value, options, onChange, label }) {
+/** @param {{ label: string, value: number, options: number[], onChange: (value: number) => void }} props */
+export default function Segmented({ label, value, options, onChange }) {
   return (
-    <div
-      role="radiogroup"
-      aria-label={label}
-      className="flex rounded-lg bg-fill p-0.5"
-      onKeyDown={(e) => {
-        const step = STEPS[e.key];
-        if (!step) return;
-        e.preventDefault();
-        const index = options.findIndex((o) => o.value === value);
-        const next = (index + step + options.length) % options.length;
-        onChange(options[next].value);
-        /** @type {HTMLElement} */ (e.currentTarget.children[next]).focus();
-      }}
-    >
-      {options.map((o) => {
-        const active = o.value === value;
-        return (
-          <button
-            key={o.value}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            tabIndex={active ? 0 : -1}
-            data-active={active || undefined}
-            onClick={() => onChange(o.value)}
-            className="min-h-11 flex-1 cursor-pointer rounded-md px-4 py-2 text-base font-medium text-foreground tabular-nums transition-colors duration-150 ease-out not-data-active:hover:bg-fill data-active:bg-background dark:data-active:bg-fill-strong"
-          >
-            {o.label}
-          </button>
-        );
-      })}
-    </div>
+    <fieldset className="flex rounded-lg bg-fill p-0.5">
+      <legend className="sr-only">{label}</legend>
+      {options.map((option) => (
+        <label
+          key={option}
+          className="relative flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-md px-4 text-base font-medium tabular-nums transition-colors not-has-checked:hover:bg-fill not-dark:has-checked:bg-background has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-sys-blue dark:has-checked:bg-fill-strong"
+        >
+          <input
+            type="radio"
+            name={label}
+            checked={option === value}
+            onChange={() => onChange(option)}
+            className="sr-only"
+          />
+          {option}
+        </label>
+      ))}
+    </fieldset>
   );
 }

@@ -24,13 +24,5 @@ export function usePlanner(initialYear, years) {
   const previous = usePlan(state.plans, state.year - 1);
   const next = usePlan(state.plans, state.year + 1);
 
-  return {
-    year: state.year,
-    strategy: state.strategy,
-    maxPerMonth: state.maxPerMonth,
-    plan,
-    previous,
-    next,
-    dispatch,
-  };
+  return { ...state, plan, previous, next, dispatch };
 }

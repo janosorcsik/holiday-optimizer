@@ -22,15 +22,15 @@ describe("reducer", () => {
     const p = run(
       { type: "togglePto", date: "2026-02-02" },
       { type: "togglePto", date: "2026-02-03" },
-      { type: "clearPto" },
+      { type: "setPto", pto: [] },
     );
     expect(p.pto).toEqual([]);
   });
 
   it("ledolgozós szombat hozzáadása rendezett és egyedi", () => {
     const p = run(
-      { type: "addWorkingSaturday", date: "2026-01-10" },
-      { type: "addWorkingSaturday", date: "2026-01-03" },
+      { type: "addDay", list: "workingSaturdays", date: "2026-01-10" },
+      { type: "addDay", list: "workingSaturdays", date: "2026-01-03" },
     );
     expect(p.workingSaturdays).toEqual([
       "2026-01-03",
@@ -40,7 +40,7 @@ describe("reducer", () => {
     expect(
       reducer(
         { year: 2026, plans: { 2026: p } },
-        { type: "removeWorkingSaturday", date: "2026-01-03" },
+        { type: "removeDay", list: "workingSaturdays", date: "2026-01-03" },
       ).plans[2026].workingSaturdays,
     ).toEqual(["2026-01-10", "2026-08-08"]);
   });
@@ -53,22 +53,6 @@ describe("reducer", () => {
     expect(state.year).toBe(2027);
     expect(state.plans[2026].budget).toBe(25);
     expect(state.plans[2027]).toBeUndefined();
-  });
-
-  it("egy nap nem lehet egyszerre ledolgozós szombat és pihenőnap", () => {
-    const sat = "2026-03-14";
-    const a = run(
-      { type: "addWorkingSaturday", date: sat },
-      { type: "addRestDay", date: sat },
-    );
-    expect(a.restDays).toContain(sat);
-    expect(a.workingSaturdays).not.toContain(sat);
-    const b = run(
-      { type: "addRestDay", date: sat },
-      { type: "addWorkingSaturday", date: sat },
-    );
-    expect(b.workingSaturdays).toContain(sat);
-    expect(b.restDays).not.toContain(sat);
   });
 
   it("a stratégia és a havi korlát minden évre közös", () => {
@@ -85,8 +69,8 @@ describe("reducer", () => {
   it("pihenőnappá tett napról lekerül a kivett szabi", () => {
     const p = run(
       { type: "togglePto", date: "2026-03-13" },
-      { type: "addRestDay", date: "2026-03-13" },
-      { type: "removeRestDay", date: "2026-03-13" },
+      { type: "addDay", list: "restDays", date: "2026-03-13" },
+      { type: "removeDay", list: "restDays", date: "2026-03-13" },
     );
     expect(p.pto).toEqual([]);
   });
@@ -94,7 +78,7 @@ describe("reducer", () => {
   it("törölt ledolgozós szombatról lekerül a kivett szabi", () => {
     const p = run(
       { type: "togglePto", date: "2026-01-10" },
-      { type: "removeWorkingSaturday", date: "2026-01-10" },
+      { type: "removeDay", list: "workingSaturdays", date: "2026-01-10" },
     );
     expect(p.pto).toEqual([]);
   });

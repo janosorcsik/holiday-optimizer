@@ -1,6 +1,5 @@
+import { BUDGET_MAX } from "../state/reducer.js";
 import NumberField from "./NumberField.jsx";
-
-export const BUDGET_MAX = 45;
 
 export default function Budget({
   budget,
@@ -18,7 +17,7 @@ export default function Budget({
           value={budget}
           min={0}
           max={BUDGET_MAX}
-          onChange={(value) => onChange(value ?? 0)}
+          onChange={onChange}
         />
       </label>
       <label className="flex items-center justify-between gap-4">

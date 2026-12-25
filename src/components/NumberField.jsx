@@ -43,7 +43,7 @@ export default function NumberField({
           return;
         }
         const v = Math.floor(Number(raw));
-        if (Number.isFinite(v)) onChange(Math.max(min, Math.min(max, v)));
+        if (v >= min) onChange(Math.min(max, v));
       }}
       onBlur={() => setText(show(value))}
       className={fieldClass}

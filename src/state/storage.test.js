@@ -11,7 +11,7 @@ describe("mentés", () => {
     const state = [
       { type: "budget", value: 25 },
       { type: "togglePto", date: "2026-02-02" },
-      { type: "addWorkingSaturday", date: "2026-03-14" },
+      { type: "addDay", list: "workingSaturdays", date: "2026-03-14" },
       { type: "strategy", value: "extended" },
       { type: "maxPerMonth", value: 5 },
       { type: "year", year: 2027 },

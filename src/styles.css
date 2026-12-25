@@ -17,6 +17,7 @@
   --color-field: var(--field);
   --color-field-hover: var(--field-hover);
   --color-negative: var(--sys-red);
+  --color-sys-blue: var(--sys-blue);
   --color-sys-blue-solid: var(--sys-blue-solid);
   --color-planned: var(--planned);
   --color-sys-green: var(--sys-green);

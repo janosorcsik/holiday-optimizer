@@ -5,7 +5,6 @@ import NumberField from "./NumberField.jsx";
 
 /** Létező dátum az adott évben, különben null. */
 function isoOf(year, month, day) {
-  if (month === null || day === null) return null;
   const iso = `${year}-${pad(month)}-${pad(day)}`;
   return toIso(parseIso(iso)) === iso ? iso : null;
 }
@@ -18,22 +17,11 @@ const DUPLICATE = "Ez a nap már szerepel a listában.";
 function DayList({ title, dates, year, check, onAdd, onRemove }) {
   const [month, setMonth] = useState(/** @type {number | null} */ (null));
   const [day, setDay] = useState(/** @type {number | null} */ (null));
-  const iso = isoOf(year, month, day);
-  const problem = iso === null ? null : check(iso);
-  const valid = iso !== null && problem === null;
   const filled = month !== null && day !== null;
-  const hint = problem
-    ? problem
-    : filled && iso === null
-      ? "Ilyen dátum nincs ebben az évben."
-      : month === null && day === null
-        ? "Add meg a hónapot és a napot."
-        : !filled
-          ? month === null
-            ? "Add meg a hónapot is."
-            : "Add meg a napot is."
-          : "";
-  const isError = filled && !valid;
+  const iso = filled ? isoOf(year, month, day) : null;
+  let problem = null;
+  if (filled) problem = iso ? check(iso) : "Ilyen dátum nincs ebben az évben.";
+  const valid = filled && !problem;
   return (
     <div>
       <h3 className="text-base font-medium">{title}</h3>
@@ -51,7 +39,7 @@ function DayList({ title, dates, year, check, onAdd, onRemove }) {
               type="button"
               aria-label={`${formatShort(d)} törlése`}
               onClick={() => onRemove(d)}
-              className="relative flex size-7 cursor-pointer items-center justify-center rounded-md text-foreground-secondary transition-colors duration-150 ease-out before:absolute before:-inset-2 hover:bg-fill-strong hover:text-foreground"
+              className="relative flex size-7 cursor-pointer items-center justify-center rounded-md text-foreground-secondary transition-colors before:absolute before:-inset-2 hover:bg-fill-strong hover:text-foreground"
             >
               ×
             </button>
@@ -70,7 +58,7 @@ function DayList({ title, dates, year, check, onAdd, onRemove }) {
       >
         <NumberField
           label={`${title}: hónap`}
-          invalid={isError}
+          invalid={problem !== null}
           placeholder="hó"
           min={1}
           max={12}
@@ -80,7 +68,7 @@ function DayList({ title, dates, year, check, onAdd, onRemove }) {
         />
         <NumberField
           label={`${title}: nap`}
-          invalid={isError}
+          invalid={problem !== null}
           placeholder="nap"
           min={1}
           max={31}
@@ -93,10 +81,10 @@ function DayList({ title, dates, year, check, onAdd, onRemove }) {
         </button>
       </form>
       <p
-        role={isError ? "alert" : undefined}
-        className={`mt-2 min-h-10 text-sm ${isError ? "text-negative" : "text-foreground-secondary"}`}
+        role={problem !== null ? "alert" : undefined}
+        className={`mt-2 min-h-10 text-sm ${problem !== null ? "text-negative" : "text-foreground-secondary"}`}
       >
-        {hint}
+        {problem ?? (filled ? "" : "Add meg a hónapot és a napot.")}
       </p>
     </div>
   );
@@ -130,16 +118,22 @@ export default function WorkCalendarEditor({ year, plan, calendar, dispatch }) {
         dates={plan.workingSaturdays}
         year={year}
         check={checkWorkingSaturday}
-        onAdd={(date) => dispatch({ type: "addWorkingSaturday", date })}
-        onRemove={(date) => dispatch({ type: "removeWorkingSaturday", date })}
+        onAdd={(date) =>
+          dispatch({ type: "addDay", list: "workingSaturdays", date })
+        }
+        onRemove={(date) =>
+          dispatch({ type: "removeDay", list: "workingSaturdays", date })
+        }
       />
       <DayList
         title="Áthelyezett pihenőnapok"
         dates={plan.restDays}
         year={year}
         check={checkRestDay}
-        onAdd={(date) => dispatch({ type: "addRestDay", date })}
-        onRemove={(date) => dispatch({ type: "removeRestDay", date })}
+        onAdd={(date) => dispatch({ type: "addDay", list: "restDays", date })}
+        onRemove={(date) =>
+          dispatch({ type: "removeDay", list: "restDays", date })
+        }
       />
     </div>
   );

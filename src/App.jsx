@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { buildCalendar } from "./calendar/buildCalendar.js";
 import { hasWorkCalendar } from "./data/hu/workCalendar.js";
 import { useOptimizer } from "./optimizer/useOptimizer.js";
@@ -7,8 +7,8 @@ import { usePlanner } from "./state/usePlanner.js";
 import { todayIso } from "./lib/date.js";
 import Section from "./components/Section.jsx";
 import Segmented from "./components/Segmented.jsx";
-import Budget, { BUDGET_MAX } from "./components/Budget.jsx";
-import WorkCalendarEditor from "./components/DayList.jsx";
+import Budget from "./components/Budget.jsx";
+import WorkCalendarEditor from "./components/WorkCalendarEditor.jsx";
 import YearCalendar from "./components/YearCalendar.jsx";
 import Legend from "./components/Legend.jsx";
 import Stats from "./components/Stats.jsx";
@@ -18,20 +18,14 @@ import StrategyPicker from "./components/StrategyPicker.jsx";
 /** Ennyi napot lát az optimalizáló a szomszédos évekből. */
 const CONTEXT_DAYS = 14;
 
-const NO_DAYS = [];
-
 const thisYear = new Date().getFullYear();
 /** Az év utolsó két hetében már a következő évet érdemes tervezni. */
 const startYear = todayIso() >= `${thisYear}-12-18` ? thisYear + 1 : thisYear;
-const YEAR_VALUES = [thisYear, thisYear + 1];
-const YEARS = YEAR_VALUES.map((y) => ({
-  value: y,
-  label: String(y),
-}));
+const YEARS = [thisYear, thisYear + 1];
 
 export default function App() {
   const { year, strategy, maxPerMonth, plan, previous, next, dispatch } =
-    usePlanner(startYear, YEAR_VALUES);
+    usePlanner(startYear, YEARS);
   const today = todayIso();
 
   const calendar = useMemo(
@@ -60,7 +54,6 @@ export default function App() {
     return Math.max(...counts);
   }, [calendar]);
 
-  const budget = Math.min(plan.budget, BUDGET_MAX);
   const monthCap =
     maxPerMonth === null ? null : Math.min(maxPerMonth, monthLimit);
 
@@ -69,11 +62,11 @@ export default function App() {
       days: calendar,
       before,
       after,
-      budget,
+      budget: plan.budget,
       today,
       maxPerMonth: monthCap,
     }),
-    [calendar, before, after, budget, today, monthCap],
+    [calendar, before, after, plan.budget, today, monthCap],
   );
   const { results, pending, failed } = useOptimizer(params);
 
@@ -88,27 +81,14 @@ export default function App() {
       planned.has(d.date) && !d.isOff && !d.pto ? { ...d, planned: true } : d,
     );
   }, [calendar, result]);
-  // Az évhatáron átnyúló szünet szomszéd évi napjai, hogy a naptárban is látsszanak.
-  const leading = useMemo(() => {
-    const first = result?.breaks.find((b) => b.earlier > 0);
-    return first && first.start.startsWith(`${year - 1}-`)
-      ? before.slice(-first.earlier)
-      : NO_DAYS;
-  }, [result, before, year]);
-  const trailing = useMemo(() => {
-    const last = result?.breaks.find((b) => b.later > 0);
-    return last && last.end.startsWith(`${year + 1}-`)
-      ? after.slice(0, last.later)
-      : NO_DAYS;
-  }, [result, after, year]);
+  // Az évhatáron átnyúló szünet szomszéd évi napjai is látszanak a naptárban.
+  // Évváltás után az előző év eredménye még él, abból nem kell semmi.
+  const breaks = result?.days[0].date === calendar[0].date ? result.breaks : [];
+  const inBreak = (d) =>
+    breaks.some((b) => b.start <= d.date && d.date <= b.end);
   const booked = plan.pto.length;
-  const hasMarks = booked > 0;
   const [undo, setUndo] = useState(null);
-  const canUndo = undo !== null && undo.year === year && !hasMarks;
-  const onToggle = useCallback(
-    (date) => dispatch({ type: "togglePto", date }),
-    [dispatch],
-  );
+  const canUndo = undo?.year === year && booked === 0;
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-12 px-4 py-12 lg:px-8">
@@ -133,7 +113,7 @@ export default function App() {
           <Section title="Mennyi szabid van?">
             <Budget
               monthLimit={monthLimit}
-              budget={budget}
+              budget={plan.budget}
               booked={booked}
               onChange={(value) => dispatch({ type: "budget", value })}
               maxPerMonth={monthCap}
@@ -185,21 +165,17 @@ export default function App() {
             <YearCalendar
               year={year}
               days={days}
-              leading={leading}
-              trailing={trailing}
+              leading={before.filter(inBreak)}
+              trailing={after.filter(inBreak)}
               today={today}
-              onToggle={onToggle}
+              onToggle={(date) => dispatch({ type: "togglePto", date })}
               actions={
                 <button
                   type="button"
-                  disabled={!hasMarks && !canUndo}
+                  disabled={booked === 0 && !canUndo}
                   onClick={() => {
-                    if (canUndo) {
-                      dispatch({ type: "setPto", pto: undo.pto });
-                      return;
-                    }
-                    setUndo({ year, pto: plan.pto });
-                    dispatch({ type: "clearPto" });
+                    if (!canUndo) setUndo({ year, pto: plan.pto });
+                    dispatch({ type: "setPto", pto: canUndo ? undo.pto : [] });
                   }}
                   className={`${buttonClass} w-44 shrink-0`}
                 >
