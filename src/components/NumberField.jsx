@@ -1,13 +1,13 @@
 import { useState } from "react";
 
-import { fieldClass } from "./controls.js";
+import { numberFieldClass } from "./controls.js";
 
 const show = (value) => (value === null ? "" : String(value));
 
 /**
  * Szám mező, ami gépelés közben nem ugrál: üresen hagyható, és csak érvényes
  * számot ad tovább. `allowEmpty` esetén az üres érték null-t jelent.
- * @param {{ value: number | null, min: number, max: number, placeholder?: string, allowEmpty?: boolean, label?: string, invalid?: boolean, onChange: (value: number | null) => void }} props
+ * @param {{ value: number | null, min: number, max: number, placeholder?: string, allowEmpty?: boolean, onChange: (value: number | null) => void }} props
  */
 export default function NumberField({
   value,
@@ -15,8 +15,6 @@ export default function NumberField({
   max,
   placeholder,
   allowEmpty = false,
-  label,
-  invalid = false,
   onChange,
 }) {
   const [text, setText] = useState(show(value));
@@ -32,8 +30,6 @@ export default function NumberField({
       min={min}
       max={max}
       placeholder={placeholder}
-      aria-label={label}
-      aria-invalid={invalid || undefined}
       value={text}
       onChange={(e) => {
         const raw = e.target.value;
@@ -46,7 +42,7 @@ export default function NumberField({
         if (v >= min) onChange(Math.min(max, v));
       }}
       onBlur={() => setText(show(value))}
-      className={fieldClass}
+      className={numberFieldClass}
     />
   );
 }

@@ -15,14 +15,14 @@ export default function Stats({ stats, failed }) {
     ["nap összesen", stats?.totalDaysOff],
   ];
   return (
-    <div>
-      <dl className="grid grid-cols-[4rem_1fr_1fr] gap-x-4 sm:grid-cols-[4rem_9rem_9rem] sm:gap-x-10">
+    <div className="flex flex-col gap-2">
+      <dl className="grid grid-cols-3 gap-x-6 sm:flex sm:gap-x-12">
         {items.map(([label, value]) => (
           <div key={label} className="flex flex-col-reverse justify-end">
-            <dt className="text-sm whitespace-nowrap text-foreground-secondary">
+            <dt className="text-sm text-foreground-secondary sm:whitespace-nowrap">
               {label}
             </dt>
-            <dd className="font-display text-2xl font-semibold tabular-nums">
+            <dd className="text-2xl font-semibold tabular-nums">
               {value ?? "–"}
             </dd>
           </div>
@@ -30,7 +30,7 @@ export default function Stats({ stats, failed }) {
       </dl>
       <p
         role={failed ? "alert" : undefined}
-        className={`mt-2 min-h-10 text-sm sm:min-h-5 ${failed ? "text-negative" : "text-foreground-secondary"}`}
+        className={`min-h-[2lh] text-sm sm:min-h-[1lh] ${failed ? "text-danger" : "text-foreground-secondary"}`}
       >
         {failed
           ? "A számolás nem sikerült. Próbáld kisebb kerettel vagy havi korlát nélkül."

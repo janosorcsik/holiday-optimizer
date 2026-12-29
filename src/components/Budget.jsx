@@ -11,7 +11,7 @@ export default function Budget({
 }) {
   return (
     <div className="flex flex-col gap-3">
-      <label className="flex items-center justify-between gap-4">
+      <label className="flex items-center justify-between gap-6">
         Szabadnapok az évben
         <NumberField
           value={budget}
@@ -20,7 +20,7 @@ export default function Budget({
           onChange={onChange}
         />
       </label>
-      <label className="flex items-center justify-between gap-4">
+      <label className="flex items-center justify-between gap-6">
         <span>
           Egy hónapban legfeljebb
           <span className="block text-sm text-foreground-secondary">
@@ -37,7 +37,7 @@ export default function Budget({
         />
       </label>
       {booked > budget ? (
-        <p className="text-sm text-negative">
+        <p className="text-sm text-danger">
           {booked - budget} nappal túllépted a keretet.
         </p>
       ) : (

@@ -1,21 +1,20 @@
-const ITEMS = [
-  ["bg-planned", "Javasolt szabi"],
-  ["bg-sys-green", "Kivett szabi"],
-  ["bg-fill", "Hétvége"],
-  ["bg-sys-orange/20", "Ünnep"],
-  ["inset-ring-2 inset-ring-sys-orange/60", "Pihenőnap"],
-  ["bg-sys-red/15 inset-ring-2 inset-ring-sys-red/60", "Ledolgozós szombat"],
-];
+import { LEGEND, TONES } from "./tones.js";
 
+/** A minták kicsi napok, mert az ünnepet csak a számjegy színe különbözteti meg. */
 export default function Legend() {
   return (
-    <ul className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-      {ITEMS.map(([swatch, label]) => (
+    <ul className="flex flex-wrap items-center gap-x-6 gap-y-2">
+      {LEGEND.map(([tone, label]) => (
         <li
-          key={label}
-          className="flex items-center gap-1.5 text-sm text-foreground-secondary"
+          key={tone}
+          className="flex items-center gap-2 text-sm text-foreground-secondary"
         >
-          <span aria-hidden="true" className={`size-4 rounded-sm ${swatch}`} />
+          <span
+            aria-hidden="true"
+            className={`flex size-6 items-center justify-center rounded-md text-xs tabular-nums ${TONES[tone].surface} ${TONES[tone].ink}`}
+          >
+            8
+          </span>
           {label}
         </li>
       ))}

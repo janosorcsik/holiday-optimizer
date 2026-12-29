@@ -14,7 +14,7 @@ export default function StrategyPicker({ value, results, onChange }) {
         return (
           <label
             key={key}
-            className="grid grid-cols-[auto_1fr_auto] gap-x-3 rounded-lg px-3 py-2.5 whitespace-nowrap tabular-nums transition-colors has-checked:bg-fill has-enabled:cursor-pointer has-enabled:not-has-checked:hover:bg-fill/50 has-disabled:cursor-not-allowed has-disabled:text-foreground-subtle"
+            className="grid grid-cols-[auto_1fr_auto] gap-x-3 rounded-lg px-3 py-2 whitespace-nowrap tabular-nums transition-colors has-checked:bg-fill has-enabled:cursor-pointer has-enabled:hover:bg-fill has-disabled:cursor-not-allowed has-disabled:opacity-50"
           >
             <input
               type="radio"
@@ -24,7 +24,7 @@ export default function StrategyPicker({ value, results, onChange }) {
               onChange={() => onChange(key)}
               className="row-span-2 mt-1 size-4"
             />
-            <span className="font-medium">{s.label}</span>
+            <span className="font-semibold">{s.label}</span>
             <span className="text-right">{stats?.breaks ?? "–"} szünet</span>
             <span className="text-sm text-foreground-secondary">{s.hint}</span>
             <span className="text-right text-sm text-foreground-secondary">

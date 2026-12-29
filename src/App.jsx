@@ -10,7 +10,7 @@ import Segmented from "./components/Segmented.jsx";
 import Budget from "./components/Budget.jsx";
 import WorkCalendarEditor from "./components/WorkCalendarEditor.jsx";
 import YearCalendar from "./components/YearCalendar.jsx";
-import Legend from "./components/Legend.jsx";
+import Icon from "./components/Icon.jsx";
 import Stats from "./components/Stats.jsx";
 import { buttonClass } from "./components/controls.js";
 import StrategyPicker from "./components/StrategyPicker.jsx";
@@ -99,25 +99,25 @@ export default function App() {
   if (!answered) return null;
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-12 px-4 py-12 lg:px-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl font-bold">Szabioptimalizáló</h1>
-          <p className="mt-1 text-foreground-secondary">
-            Hol érdemes kivenni a szabadnapokat, hogy a lehető leghosszabb
-            szünetet kapd?
-          </p>
-        </div>
-        <Segmented
-          label="Év"
-          value={year}
-          options={YEARS}
-          onChange={(value) => dispatch({ type: "year", year: value })}
-        />
+    <div className="mx-auto flex max-w-7xl flex-col gap-12 px-6 py-12">
+      <header>
+        <h1 className="text-2xl font-bold">Szabioptimalizáló</h1>
+        <p className="mt-1 text-foreground-secondary">
+          Hol érdemes kivenni a szabadnapokat, hogy a lehető leghosszabb
+          szünetet kapd?
+        </p>
       </header>
 
       <div className="flex flex-col gap-12 lg:flex-row lg:items-start">
-        <aside className="flex flex-col gap-8 lg:sticky lg:top-0 lg:-mx-3 lg:-my-6 lg:max-h-dvh lg:w-86 lg:shrink-0 lg:overflow-y-auto lg:px-3 lg:py-6">
+        <aside className="flex flex-col gap-12 lg:sticky lg:top-0 lg:-mx-3 lg:-my-6 lg:max-h-dvh lg:w-86 lg:shrink-0 lg:overflow-y-auto lg:px-3 lg:py-6">
+          <Section title="Melyik évre tervezel?">
+            <Segmented
+              label="Év"
+              value={year}
+              options={YEARS}
+              onChange={(value) => dispatch({ type: "year", year: value })}
+            />
+          </Section>
           <Section title="Mennyi szabid van?">
             <Budget
               monthLimit={monthLimit}
@@ -160,7 +160,7 @@ export default function App() {
           <Section
             title="Javasolt terv"
             aside={
-              <span role="status" className="text-foreground-secondary">
+              <span role="status" className="text-sm text-foreground-secondary">
                 {pending ? "Számolás…" : ""}
               </span>
             }
@@ -168,8 +168,23 @@ export default function App() {
             <Stats stats={result?.stats ?? null} failed={failed} />
           </Section>
 
-          <section aria-label="Naptár">
-            <Legend />
+          <Section
+            title="Naptár"
+            aside={
+              <button
+                type="button"
+                disabled={booked === 0 && !canUndo}
+                onClick={() => {
+                  if (!canUndo) setUndo({ year, pto: plan.pto });
+                  dispatch({ type: "setPto", pto: canUndo ? undo.pto : [] });
+                }}
+                className={`${buttonClass} w-44`}
+              >
+                {canUndo && <Icon name="undo" />}
+                {canUndo ? "Visszavonás" : "Jelölések törlése"}
+              </button>
+            }
+          >
             <YearCalendar
               year={Number(view.days[0].date.slice(0, 4))}
               days={days}
@@ -177,21 +192,8 @@ export default function App() {
               trailing={view.after.filter(inBreak)}
               today={today}
               onToggle={(date) => dispatch({ type: "togglePto", date })}
-              actions={
-                <button
-                  type="button"
-                  disabled={booked === 0 && !canUndo}
-                  onClick={() => {
-                    if (!canUndo) setUndo({ year, pto: plan.pto });
-                    dispatch({ type: "setPto", pto: canUndo ? undo.pto : [] });
-                  }}
-                  className={`${buttonClass} w-44 shrink-0`}
-                >
-                  {canUndo ? "Visszavonás" : "Jelölések törlése"}
-                </button>
-              }
             />
-          </section>
+          </Section>
         </main>
       </div>
     </div>

@@ -1,13 +1,7 @@
 import { useMemo, useState } from "react";
-import { formatShort, pad, parseIso, toIso, weekday } from "../lib/date.js";
-import { primaryButtonClass } from "./controls.js";
-import NumberField from "./NumberField.jsx";
-
-/** Létező dátum az adott évben, különben null. */
-function isoOf(year, month, day) {
-  const iso = `${year}-${pad(month)}-${pad(day)}`;
-  return toIso(parseIso(iso)) === iso ? iso : null;
-}
+import { formatShort, weekday } from "../lib/date.js";
+import { buttonClass, fieldClass } from "./controls.js";
+import Icon from "./Icon.jsx";
 
 const DUPLICATE = "Ez a nap már szerepel a listában.";
 
@@ -15,76 +9,62 @@ const DUPLICATE = "Ez a nap már szerepel a listában.";
  * @param {{ title: string, dates: string[], year: number, check: (date: string) => string | null, onAdd: (date: string) => void, onRemove: (date: string) => void }} props
  */
 function DayList({ title, dates, year, check, onAdd, onRemove }) {
-  const [month, setMonth] = useState(/** @type {number | null} */ (null));
-  const [day, setDay] = useState(/** @type {number | null} */ (null));
-  const filled = month !== null && day !== null;
-  const iso = filled ? isoOf(year, month, day) : null;
+  const [date, setDate] = useState("");
   let problem = null;
-  if (filled) problem = iso ? check(iso) : "Ilyen dátum nincs ebben az évben.";
-  const valid = filled && !problem;
+  if (date && !date.startsWith(`${year}-`))
+    problem = `Csak ${year}-es dátum adható meg.`;
+  else if (date) problem = check(date);
+  const valid = date !== "" && !problem;
   return (
-    <div>
-      <h3 className="text-base font-medium">{title}</h3>
-      <ul className="mt-3 flex min-h-9 flex-wrap gap-2">
+    <div className="flex flex-col gap-3">
+      <h3 className="text-sm font-semibold">{title}</h3>
+      <ul className="flex min-h-9 flex-wrap items-center gap-2">
         {dates.length === 0 && (
-          <li className="py-1 text-sm text-foreground-secondary">Nincs</li>
+          <li className="text-sm text-foreground-secondary">Nincs</li>
         )}
         {dates.map((d) => (
           <li
             key={d}
-            className="flex items-center gap-1 rounded-lg bg-fill py-1 pr-1 pl-2.5 text-sm tabular-nums"
+            className="flex items-center gap-1 rounded-lg bg-fill py-1 pr-1 pl-3 text-sm tabular-nums"
           >
             {formatShort(d)}
             <button
               type="button"
               aria-label={`${formatShort(d)} törlése`}
               onClick={() => onRemove(d)}
-              className="relative flex size-7 cursor-pointer items-center justify-center rounded-md text-foreground-secondary transition-colors before:absolute before:-inset-2 hover:bg-fill-strong hover:text-foreground"
+              className="relative flex size-7 cursor-pointer items-center justify-center rounded-sm text-foreground-secondary transition-colors before:absolute before:-inset-2 hover:bg-fill-strong hover:text-foreground"
             >
-              ×
+              <Icon name="x" />
             </button>
           </li>
         ))}
       </ul>
       <form
-        className="mt-3 flex flex-wrap gap-3"
+        className="flex gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           if (!valid) return;
-          onAdd(iso);
-          setMonth(null);
-          setDay(null);
+          onAdd(date);
+          setDate("");
         }}
       >
-        <NumberField
-          label={`${title}: hónap`}
-          invalid={problem !== null}
-          placeholder="hó"
-          min={1}
-          max={12}
-          allowEmpty
-          value={month}
-          onChange={setMonth}
+        <input
+          type="date"
+          aria-label={title}
+          aria-invalid={problem !== null || undefined}
+          min={`${year}-01-01`}
+          max={`${year}-12-31`}
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+          className={`${fieldClass} min-w-0 flex-1`}
         />
-        <NumberField
-          label={`${title}: nap`}
-          invalid={problem !== null}
-          placeholder="nap"
-          min={1}
-          max={31}
-          allowEmpty
-          value={day}
-          onChange={setDay}
-        />
-        <button type="submit" disabled={!valid} className={primaryButtonClass}>
+        <button type="submit" disabled={!valid} className={buttonClass}>
+          <Icon name="plus" />
           Hozzáadás
         </button>
       </form>
-      <p
-        role={problem !== null ? "alert" : undefined}
-        className={`mt-2 min-h-10 text-sm ${problem !== null ? "text-negative" : "text-foreground-secondary"}`}
-      >
-        {problem ?? (filled ? "" : "Add meg a hónapot és a napot.")}
+      <p role="alert" className="min-h-[2lh] text-sm text-danger">
+        {problem}
       </p>
     </div>
   );
@@ -112,7 +92,7 @@ export default function WorkCalendarEditor({ year, plan, calendar, dispatch }) {
     return null;
   };
   return (
-    <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-1">
+    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-1">
       <DayList
         title="Ledolgozós szombatok"
         dates={plan.workingSaturdays}

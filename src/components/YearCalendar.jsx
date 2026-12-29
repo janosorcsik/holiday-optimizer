@@ -3,6 +3,7 @@ import { navigate } from "../calendar/navigate.js";
 import { describeDay } from "../lib/describeDay.js";
 import { MONTHS, WEEKDAYS, weekday } from "../lib/date.js";
 import DayCell from "./DayCell.jsx";
+import Legend from "./Legend.jsx";
 
 /** Hat hét. Minden hónap ennyi helyet kap, így évváltáskor sem ugrik a naptár. */
 const CELLS = 42;
@@ -21,7 +22,7 @@ function MonthGrid({ index, days, before, after, today, tabStop }) {
   const lead = offset - head.length;
   return (
     <div className="max-w-96">
-      <h3 className="mb-3 text-base font-medium capitalize">{MONTHS[index]}</h3>
+      <h3 className="mb-2 text-sm font-semibold capitalize">{MONTHS[index]}</h3>
       <div className="grid grid-cols-7 gap-y-2">
         {WEEKDAYS.map((w) => (
           <span
@@ -67,7 +68,6 @@ export default function YearCalendar({
   trailing,
   today,
   onToggle,
-  actions,
 }) {
   const [active, setActive] = useState(null);
   const [focused, setFocused] = useState(null);
@@ -94,17 +94,15 @@ export default function YearCalendar({
   };
 
   return (
-    <div>
-      <div className="mb-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="line-clamp-2 min-h-12 text-foreground-secondary sm:line-clamp-1 sm:min-h-0">
-          {shown ? describeDay(shown) : HINT}
-        </p>
-        {actions}
-      </div>
+    <div className="flex flex-col gap-3">
+      <Legend />
+      <p className="line-clamp-2 min-h-[2lh] text-sm text-foreground-secondary sm:line-clamp-1 sm:min-h-[1lh]">
+        {shown ? describeDay(shown) : HINT}
+      </p>
       <div
         role="group"
         aria-label={`${year} naptár, a napok között a nyílbillentyűkkel léphetsz`}
-        className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-6 sm:gap-x-10 pointer-coarse:grid-cols-[repeat(auto-fill,minmax(min(100%,21rem),1fr))]"
+        className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-6 sm:gap-x-12 pointer-coarse:grid-cols-[repeat(auto-fill,minmax(min(100%,21rem),1fr))]"
         onMouseOver={inspect}
         onMouseLeave={() => setActive(null)}
         onFocus={(e) => {
