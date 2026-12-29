@@ -8,7 +8,7 @@ export default function Segmented({ label, value, options, onChange }) {
       {options.map((option) => (
         <label
           key={option}
-          className="relative flex h-10 flex-1 cursor-pointer items-center justify-center rounded-md px-3 text-base font-semibold tabular-nums transition-colors not-has-checked:hover:bg-fill not-dark:has-checked:bg-background has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent dark:has-checked:bg-fill-strong pointer-fine:h-8"
+          className="relative flex h-10 flex-1 cursor-pointer items-center justify-center rounded-md px-3 text-base font-semibold tabular-nums transition-colors not-has-checked:text-foreground-secondary not-has-checked:hover:bg-fill not-has-checked:hover:text-foreground has-checked:bg-field has-checked:inset-ring has-checked:inset-ring-border has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent dark:has-checked:bg-field-hover pointer-fine:h-8"
         >
           <input
             type="radio"

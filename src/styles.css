@@ -21,8 +21,8 @@
 
   /* Kék csak a szabit és a fókuszt jelenti. */
   --color-accent: light-dark(#0071e3, #0a6cdc);
-  --color-accent-tint: light-dark(#dcebfc, #1a3150);
-  --color-accent-ink: light-dark(#0058b0, #64b0ff);
+  --color-accent-tint: light-dark(#b8d5f7, #234a7d);
+  --color-accent-ink: light-dark(#0058b0, #8cc4ff);
   --color-holiday: light-dark(#ad2c00, #ff9f0a);
   --color-danger: light-dark(#bf0012, #ff6961);
 

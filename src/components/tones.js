@@ -13,7 +13,8 @@ export const TONES = {
   pto: {
     surface: "bg-accent font-semibold",
     ink: "text-white",
-    hover: RING_HOVER,
+    /* A szürke keret a teli kéken nem látszik, a háttérszínű igen. */
+    hover: "hover:inset-ring-2 hover:inset-ring-background",
   },
   planned: {
     surface: "bg-accent-tint font-semibold",

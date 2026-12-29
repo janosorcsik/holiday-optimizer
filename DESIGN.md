@@ -37,22 +37,24 @@ them: `md` 8px for a 2px gap, `sm` 6px for a 4px gap.
 ## Borders and fills
 
 - Every 1px edge is `inset-ring-border`. 2px rings show only on hover over a
-  clickable day.
+  clickable day (`inset-ring-background` on solid blue, where grey vanishes).
 - Hover is one step stronger: see-through items get `bg-fill`, filled controls
   get `bg-field-hover`, and items already on `bg-fill` get `bg-fill-strong`.
+- Selected is stronger than hover, and a selected item doesn't react to hover:
+  list rows get `bg-fill-strong`, segments get `bg-field` with a border.
 - Disabled is `opacity-50`. Invalid is `inset-ring-danger`.
 - No opacity modifiers on colours in components. If you need a shade, make it
   a token.
 
 ## Colour has one meaning
 
-| Token                       | Means                                        |
-| --------------------------- | -------------------------------------------- |
-| `accent`                    | Booked leave, focus, the selected radio      |
-| `accent-tint`, `accent-ink` | Suggested leave (tentative, so it's lighter) |
-| `fill`                      | A day you don't work (weekend, holiday)      |
-| `holiday`                   | Holiday or moved rest day (text only)        |
-| `danger`                    | Errors and going over budget                 |
+| Token                       | Means                                           |
+| --------------------------- | ----------------------------------------------- |
+| `accent`                    | Booked leave, focus, the selected radio         |
+| `accent-tint`, `accent-ink` | Suggested leave (lighter, but ≥1.3:1 vs `fill`) |
+| `fill`                      | A day you don't work (weekend, holiday)         |
+| `holiday`                   | Holiday or moved rest day (text only)           |
+| `danger`                    | Errors and going over budget                    |
 
 Buttons are neutral. Blue means leave, so no button is blue. A working Saturday
 looks like any other workday, because it is one. Day styles are defined once
