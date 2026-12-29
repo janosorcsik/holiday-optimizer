@@ -26,7 +26,6 @@ function setup() {
       },
     };
     workers.push(w);
-    // A teszt worker csak a használt részt valósítja meg.
     return w as unknown as WorkerLike;
   };
   const onResult = vi.fn();

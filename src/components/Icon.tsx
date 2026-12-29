@@ -1,4 +1,3 @@
-/** 16 × 16-os rácson, 1,5 pontos vonallal. */
 const PATHS = {
   x: "M4.5 4.5l7 7M11.5 4.5l-7 7",
   chevron: "M6 3.5 10.5 8 6 12.5",

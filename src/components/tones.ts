@@ -42,7 +42,6 @@ export const TONES: Record<ToneKey, Tone> = {
   workday,
 };
 
-/** A mai nap aláhúzva, bármilyen típusú is. */
 export const TODAY = "underline decoration-2 underline-offset-4";
 
 export const LEGEND: [tone: ToneKey, label: string, extra?: string][] = [

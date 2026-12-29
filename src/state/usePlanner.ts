@@ -7,7 +7,6 @@ function usePlan(plans: PlannerState["plans"], year: number) {
   return useMemo(() => stored ?? defaultPlan(year), [stored, year]);
 }
 
-/** @param years a választható évek */
 export function usePlanner(initialYear: number, years: number[]) {
   const [state, dispatch] = useReducer(reducer, null, () =>
     loadState(initialYear, years),

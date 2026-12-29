@@ -18,7 +18,6 @@ export function easterSunday(year: number) {
   return `${year}-${pad(month)}-${pad(day)}`;
 }
 
-/** dátum → név */
 export function getHolidays(year: number) {
   const easter = easterSunday(year);
   const holidays = new Map<IsoDate, string>([

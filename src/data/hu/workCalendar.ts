@@ -16,7 +16,6 @@ const workCalendar: Partial<Record<number, WorkCalendar>> = {
   },
 };
 
-/** Van-e az évre beépített rendelet szerinti munkarend. */
 export const hasWorkCalendar = (year: number) =>
   Object.hasOwn(workCalendar, year);
 

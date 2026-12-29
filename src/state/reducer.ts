@@ -3,7 +3,6 @@ import { getWorkCalendar, type WorkCalendar } from "../data/hu/workCalendar";
 import type { IsoDate } from "../lib/date";
 import { DEFAULT_STRATEGY, type StrategyKey } from "../optimizer/strategies";
 
-/** Ennél nagyobb éves keret nem adható meg. */
 export const BUDGET_MAX = 45;
 
 export interface Plan extends WorkCalendar {

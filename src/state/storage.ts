@@ -10,7 +10,6 @@ import {
   type PlannerState,
 } from "./reducer";
 
-/** A mentett terv: a munkarend csak akkor van benne, ha módosult. */
 type SavedPlan = Pick<Plan, "budget" | "pto"> &
   Partial<Pick<Plan, "workingSaturdays" | "restDays">>;
 

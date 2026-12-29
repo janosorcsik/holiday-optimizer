@@ -24,7 +24,6 @@ function DayCell({
   const clickable = !day.isOff;
   const leave = (day.pto && "pto") || (day.planned && "planned");
   const { surface, ink, hover } = TONES[leave || day.kind];
-  // Az elmúlt munkanapok és hétvégék halványak; az ünnep a színét megtartja.
   const special = day.kind === "holiday" || day.kind === "restDay";
   const faded = !leave && !special && day.date < today;
   const cell = clsx(

@@ -15,7 +15,6 @@ export interface OptimizeParams {
   strategy?: StrategyKey;
   today?: IsoDate;
   maxPerMonth?: number | null;
-  /** A szomszédos évek napjai; lásd `optimize`. */
   before?: CalendarDay[];
   after?: CalendarDay[];
 }
@@ -36,7 +35,6 @@ export interface Stats {
   remaining: number;
 }
 
-/** "tooLong": a szabi csak túl hosszú szünetbe fért; "tooShort": egy szünet sem éri el a célsávot. */
 export type Misfit = "tooLong" | "tooShort";
 
 export interface OptimizeResult {
