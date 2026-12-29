@@ -95,7 +95,7 @@ export default function YearCalendar({
 
   return (
     <div className="flex flex-col gap-3">
-      <Legend />
+      <Legend showToday={inYear(today)} />
       <p className="line-clamp-2 min-h-[2lh] text-sm text-foreground-secondary sm:line-clamp-1 sm:min-h-[1lh]">
         {shown ? describeDay(shown) : HINT}
       </p>

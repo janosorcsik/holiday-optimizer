@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { clsx } from "clsx";
 import { describeDay } from "../lib/describeDay.js";
-import { TONES } from "./tones.js";
+import { TODAY, TONES } from "./tones.js";
 
 /**
  * A `data-free` alapján az egymás melletti szabad napok egy sávnak látszanak:
@@ -12,7 +12,9 @@ function DayCell({ day, today, outside, tabbable }) {
   const clickable = !day.isOff;
   const leave = (day.pto && "pto") || (day.planned && "planned");
   const { surface, ink, hover } = TONES[leave || day.kind];
-  const faded = !leave && day.date < today;
+  // Az elmúlt munkanapok és hétvégék halványak; az ünnep a színét megtartja.
+  const special = day.kind === "holiday" || day.kind === "restDay";
+  const faded = !leave && !special && day.date < today;
   const cell = clsx(
     "flex size-full items-center justify-center rounded-[inherit] text-xs tabular-nums",
     surface,
@@ -41,7 +43,7 @@ function DayCell({ day, today, outside, tabbable }) {
             faded ? "text-foreground-secondary" : ink,
             clickable ? "cursor-pointer" : "cursor-default",
             hover,
-            day.date === today && "underline decoration-2 underline-offset-4",
+            day.date === today && TODAY,
           )}
         >
           {Number(day.date.slice(8))}

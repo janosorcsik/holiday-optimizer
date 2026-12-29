@@ -28,6 +28,9 @@ export const TONES = {
   workday,
 };
 
+/** A mai nap aláhúzva, bármilyen típusú is. */
+export const TODAY = "underline decoration-2 underline-offset-4";
+
 export const LEGEND = [
   ["planned", "Javasolt szabi"],
   ["pto", "Kivett szabi"],
