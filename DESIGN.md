@@ -1,7 +1,7 @@
 # Design
 
 The tokens live in `src/styles.css` and the shared control classes in
-`src/components/controls.js`. Don't add a value that isn't listed here. If a
+`src/components/controls.ts`. Don't add a value that isn't listed here. If a
 new one seems necessary, add it here first and give the reason.
 
 ## Spacing
@@ -61,7 +61,7 @@ them: `md` 8px for a 2px gap, `sm` 6px for a 4px gap.
 
 Buttons are neutral. Blue means leave, so no button is blue. A working Saturday
 looks like any other workday, because it is one. Day styles are defined once
-in `src/components/tones.js`, and the legend reads from the same place.
+in `src/components/tones.ts`, and the legend reads from the same place.
 
 ## Type
 
@@ -80,7 +80,7 @@ up use `tabular-nums`.
 
 ## Icons
 
-`src/components/Icon.jsx`: 16px, 1.5px stroke, `currentColor`, always
+`src/components/Icon.tsx`: 16px, 1.5px stroke, `currentColor`, always
 `aria-hidden`. An icon never stands alone without a label (visible, or
 `aria-label` on the button). Add a path there rather than adding an icon
 library.
