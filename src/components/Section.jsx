@@ -1,3 +1,4 @@
+import { useId, useState } from "react";
 import Icon from "./Icon.jsx";
 
 /** @param {{ title: string, aside?: import("react").ReactNode, collapsible?: boolean, children: import("react").ReactNode }} props */
@@ -7,24 +8,35 @@ export default function Section({
   collapsible = false,
   children,
 }) {
-  const heading = <h2 className="text-base font-semibold">{title}</h2>;
+  const [open, setOpen] = useState(false);
+  const id = useId();
   if (collapsible)
     return (
-      <details className="group">
-        <summary className="-mx-3 flex min-h-11 cursor-pointer list-none items-center justify-between gap-6 rounded-lg px-3 transition-colors hover:bg-fill [&::-webkit-details-marker]:hidden">
-          {heading}
-          <Icon
-            name="chevron"
-            className="text-foreground-secondary group-open:rotate-90 motion-safe:transition-transform"
-          />
-        </summary>
-        <div className="mt-3">{children}</div>
-      </details>
+      <section>
+        <h2 className="text-base font-semibold">
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={id}
+            onClick={() => setOpen(!open)}
+            className="-mx-3 flex min-h-11 w-[calc(100%+--spacing(6))] cursor-pointer items-center justify-between gap-6 rounded-lg px-3 text-left font-semibold transition-colors hover:bg-fill"
+          >
+            {title}
+            <Icon
+              name="chevron"
+              className={`text-foreground-secondary motion-safe:transition-transform ${open ? "rotate-90" : ""}`}
+            />
+          </button>
+        </h2>
+        <div id={id} hidden={!open} className="mt-3">
+          {children}
+        </div>
+      </section>
     );
   return (
     <section className="flex flex-col gap-3">
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        {heading}
+        <h2 className="text-base font-semibold">{title}</h2>
         {aside}
       </div>
       {children}
