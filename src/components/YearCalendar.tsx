@@ -72,7 +72,8 @@ const Month = memo(MonthGrid);
 const HINT = "Kattints egy munkanapra, ha már kivetted szabinak.";
 
 function cellOf(event: SyntheticEvent) {
-  const cell = (event.target as Element).closest<HTMLElement>("[data-date]");
+  if (!(event.target instanceof Element)) return null;
+  const cell = event.target.closest<HTMLElement>("[data-date]");
   const date = cell?.dataset["date"];
   return cell && date ? { cell, date } : null;
 }

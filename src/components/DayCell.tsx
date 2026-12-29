@@ -47,7 +47,7 @@ function DayCell({
           tabIndex={tabbable ? 0 : -1}
           aria-label={describeDay(day)}
           aria-current={day.date === today ? "date" : undefined}
-          aria-pressed={clickable ? Boolean(day.pto) : undefined}
+          aria-pressed={clickable ? day.pto : undefined}
           aria-disabled={clickable ? undefined : "true"}
           className={clsx(
             cell,

@@ -21,8 +21,8 @@ export function useOptimizer(params: OptimizerRequest) {
   const [answer, setAnswer] = useState<Answer>({ params: null, results: null });
   const [client] = useState(() =>
     createOptimizerClient<OptimizerRequest, OptimizerResults>(spawn, {
-      onResult: (params, results) => setAnswer({ params, results }),
-      onError: (params) => setAnswer({ params, results: null }),
+      onResult: (request, results) => setAnswer({ params: request, results }),
+      onError: (request) => setAnswer({ params: request, results: null }),
     }),
   );
 

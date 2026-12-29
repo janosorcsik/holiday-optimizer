@@ -181,7 +181,7 @@ export function searchPlan(
     [next, cur] = [cur, next];
   }
 
-  const plan: boolean[] = new Array(n).fill(false);
+  const plan = new Array<boolean>(n).fill(false);
   let rem = available;
   let r = 0;
   let lvl = 0;

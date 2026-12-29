@@ -54,7 +54,7 @@ export function serialize(state: PlannerState): Saved {
 
 function dates(value: unknown, year: number) {
   if (!Array.isArray(value)) return null;
-  const pattern = new RegExp(`^${year}-\\d{2}-\\d{2}$`);
+  const pattern = new RegExp(`^${year}-\\d{2}-\\d{2}$`, "u");
   return [
     ...new Set(
       value.filter(

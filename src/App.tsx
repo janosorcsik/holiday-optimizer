@@ -47,9 +47,10 @@ export default function App() {
   );
 
   const monthLimit = useMemo(() => {
-    const counts = new Array(12).fill(0);
+    const counts = new Array<number>(12).fill(0);
     calendar.forEach((d) => {
-      if (!d.isOff) counts[Number(d.date.slice(5, 7)) - 1]++;
+      const month = Number(d.date.slice(5, 7)) - 1;
+      if (!d.isOff) counts[month] = (counts[month] ?? 0) + 1;
     });
     return Math.max(...counts);
   }, [calendar]);
