@@ -74,9 +74,9 @@ function restorePlan(year: number, saved: Loose) {
     budget <= BUDGET_MAX
   )
     plan.budget = budget;
-  plan.pto = dates(saved.pto, year) ?? plan.pto;
-  const workingSaturdays = dates(saved.workingSaturdays, year);
-  const restDays = dates(saved.restDays, year);
+  plan.pto = dates(saved["pto"], year) ?? plan.pto;
+  const workingSaturdays = dates(saved["workingSaturdays"], year);
+  const restDays = dates(saved["restDays"], year);
   if (workingSaturdays && restDays) {
     plan.workingSaturdays = workingSaturdays;
     plan.restDays = restDays;

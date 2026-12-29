@@ -73,7 +73,7 @@ export default function App() {
   // Évváltáskor az előző év marad a naptárban, amíg az új terv elkészül, így a
   // napok és a javaslat egyszerre váltanak.
   const otherYear =
-    answered !== null && answered.days[0].date !== calendar[0].date;
+    answered !== null && answered.days[0]?.date !== calendar[0]?.date;
   const view = otherYear ? answered : params;
 
   const active = usableStrategy(results, strategy);
@@ -188,7 +188,7 @@ export default function App() {
             }
           >
             <YearCalendar
-              year={Number(view.days[0].date.slice(0, 4))}
+              year={Number(view.days[0]!.date.slice(0, 4))}
               days={days}
               leading={view.before.filter(inBreak)}
               trailing={view.after.filter(inBreak)}

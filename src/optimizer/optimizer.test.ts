@@ -97,7 +97,7 @@ describe("optimize", () => {
       [2026, 20],
       [2027, 28],
       [2027, 35],
-    ]) {
+    ] as const) {
       const r = optimize({ days: plan(year), budget, strategy: "weekLong" });
       const planned = r.days.filter((d) => d.planned).map((d) => d.date);
       for (const b of r.breaks.filter((x) => x.length >= 7)) {

@@ -43,7 +43,7 @@ describe("createOptimizerClient", () => {
     const { client, workers, onResult } = setup();
     const params = { budget: 20 };
     client.request(params);
-    expect(workers[0].posted).toEqual([params]);
+    expect(workers[0]!.posted).toEqual([params]);
     workers[0]!.onmessage!({ data: { balanced: 1 } });
     expect(onResult).toHaveBeenCalledWith(params, { balanced: 1 });
   });
@@ -54,7 +54,7 @@ describe("createOptimizerClient", () => {
     workers[0]!.onmessage!({ data: {} });
     client.request({ budget: 2 });
     expect(workers).toHaveLength(1);
-    expect(workers[0].terminated).toBe(false);
+    expect(workers[0]!.terminated).toBe(false);
   });
 
   it("új kérés leállítja a még futó számolást", () => {
@@ -62,7 +62,7 @@ describe("createOptimizerClient", () => {
     client.request({ budget: 1 });
     const params = { budget: 2 };
     client.request(params);
-    expect(workers[0].terminated).toBe(true);
+    expect(workers[0]!.terminated).toBe(true);
     expect(workers).toHaveLength(2);
     workers[0]!.onmessage!({ data: { stale: true } });
     expect(onResult).not.toHaveBeenCalled();
@@ -76,7 +76,7 @@ describe("createOptimizerClient", () => {
     client.request(params);
     workers[0]!.onerror!({ preventDefault() {} });
     expect(onError).toHaveBeenCalledExactlyOnceWith(params);
-    expect(workers[0].terminated).toBe(true);
+    expect(workers[0]!.terminated).toBe(true);
     client.request({ budget: 2 });
     workers[1]!.onmessage!({ data: {} });
     expect(onResult).toHaveBeenCalledTimes(1);
@@ -89,7 +89,7 @@ describe("createOptimizerClient", () => {
     client.request(params);
     workers[0]!.onerror!({ preventDefault() {} });
     expect(onError).not.toHaveBeenCalled();
-    expect(workers[1].terminated).toBe(false);
+    expect(workers[1]!.terminated).toBe(false);
     workers[1]!.onmessage!({ data: { fresh: true } });
     expect(onResult).toHaveBeenCalledExactlyOnceWith(params, { fresh: true });
   });
@@ -98,7 +98,7 @@ describe("createOptimizerClient", () => {
     const { client, workers, onResult } = setup();
     client.request({ budget: 1 });
     client.dispose();
-    expect(workers[0].terminated).toBe(true);
+    expect(workers[0]!.terminated).toBe(true);
     workers[0]!.onmessage!({ data: {} });
     expect(onResult).not.toHaveBeenCalled();
   });

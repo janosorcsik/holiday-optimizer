@@ -73,9 +73,9 @@ export function searchPlan(
   const fixedBefore = new Int32Array(n + 1);
   const leadOff = new Int32Array(n + 1);
   for (let i = 0; i < n; i++) {
-    offBefore[i + 1] = offBefore[i] + (off[i] ? 1 : 0);
-    fixedBefore[i + 1] = fixedBefore[i] + (fixed[i] ? 1 : 0);
-    leadOff[i + 1] = off[i] ? leadOff[i] + 1 : 0;
+    offBefore[i + 1] = offBefore[i]! + (off[i] ? 1 : 0);
+    fixedBefore[i + 1] = fixedBefore[i]! + (fixed[i] ? 1 : 0);
+    leadOff[i + 1] = off[i] ? leadOff[i]! + 1 : 0;
   }
   /**
    * Az i. nap előtt véget érő, r hosszú blokk értelmetlen-e: van benne
@@ -85,16 +85,16 @@ export function searchPlan(
   const pointless = (i: number, r: number) => {
     if (r <= 0 || r >= CAP) return false;
     const a = i - r;
-    if (r - (fixedBefore[i] - fixedBefore[a]) <= 0) return false;
-    const lead = leadOff[a];
-    return offBefore[i] - offBefore[a] + lead === 0 || r + lead < MIN_BREAK;
+    if (r - (fixedBefore[i]! - fixedBefore[a]!) <= 0) return false;
+    const lead = leadOff[a]!;
+    return offBefore[i]! - offBefore[a]! + lead === 0 || r + lead < MIN_BREAK;
   };
 
   const trailOff = new Int32Array(n + 1);
   for (let i = n - 1; i >= 0; i--)
-    trailOff[i] = off[i] ? trailOff[i + 1] + 1 : 0;
+    trailOff[i] = off[i] ? trailOff[i + 1]! + 1 : 0;
   const besideHoliday = off.map((_, i) =>
-    Math.max(leadOff[i], trailOff[i + 1]) >= MIN_BREAK
+    Math.max(leadOff[i]!, trailOff[i + 1]!) >= MIN_BREAK
       ? (strategy.holidayBonus ?? 0)
       : 0,
   );
@@ -138,11 +138,11 @@ export function searchPlan(
     const isFixed = fixed[i];
     const isBooked = isFixed && !off[i];
     const canPlan = open[i];
-    const bits = slot[i] * layer;
+    const bits = slot[i]! * layer;
     const capLeft =
-      maxPerMonth === null ? Infinity : maxPerMonth - (booked[month[i]] ?? 0);
+      maxPerMonth === null ? Infinity : maxPerMonth - (booked[month[i]!] ?? 0);
     for (let r = -G; r <= CAP; r++) {
-      const gain = delta[Math.max(0, r)];
+      const gain = delta[Math.max(0, r)]!;
       const penalty = pointless(i, r) ? POINTLESS : 0;
       const stay = stayRun(i, r);
       const counts = isBooked || (isFixed && r >= 0);
@@ -158,19 +158,19 @@ export function searchPlan(
           for (let c = 0; c < MC; c++) {
             const mc = newMonth[i] ? 0 : c;
             const s = here + a * MC + c;
-            let value = next[stayBase + stayLvl + mc];
+            let value = next[stayBase + stayLvl + mc]!;
             if (counts) value += gain;
             else value -= penalty;
             if (takeBase >= 0 && mc < capLeft) {
               const v =
                 gain +
-                besideHoliday[i] +
-                SPREAD_BONUS[lvl] +
-                next[takeBase + takeLvl + upMc(mc)];
+                besideHoliday[i]! +
+                SPREAD_BONUS[lvl]! +
+                next[takeBase + takeLvl + upMc(mc)]!;
               if (v >= value) {
                 value = v;
                 const bit = bits + s;
-                take[bit >>> 3] |= 1 << (bit & 7);
+                take[bit >>> 3]! |= 1 << (bit & 7);
               }
             }
             cur[s] = value;
@@ -187,10 +187,10 @@ export function searchPlan(
   let lvl = 0;
   let mc = 0;
   for (let i = 0; i < n; i++) {
-    const bit = slot[i] * layer + at(rem, r) + lvl * MC + mc;
+    const bit = slot[i]! * layer + at(rem, r) + lvl * MC + mc;
     if (newSeason[i]) lvl = 0;
     if (newMonth[i]) mc = 0;
-    plan[i] = open[i] && (take[bit >>> 3] & (1 << (bit & 7))) !== 0;
+    plan[i] = open[i]! && (take[bit >>> 3]! & (1 << (bit & 7))) !== 0;
     if (plan[i]) {
       rem--;
       mc = upMc(mc);

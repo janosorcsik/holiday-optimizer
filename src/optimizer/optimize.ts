@@ -84,7 +84,7 @@ export function optimize({
     const plan = searchPlan(all, range, budgetNow, phase, maxPerMonth);
     plan.forEach((take, i) => {
       if (!take) return;
-      all[i].planned = true;
+      all[i]!.planned = true;
       phaseOf[i] = index;
       planned++;
     });
@@ -113,12 +113,12 @@ function freeRuns(days: CalendarDay[]) {
   const runs: [number, number][] = [];
   let i = 0;
   while (i < days.length) {
-    if (!isOff(days[i])) {
+    if (!isOff(days[i]!)) {
       i++;
       continue;
     }
     let j = i;
-    while (j + 1 < days.length && isOff(days[j + 1])) j++;
+    while (j + 1 < days.length && isOff(days[j + 1]!)) j++;
     runs.push([i, j]);
     i = j + 1;
   }
@@ -171,8 +171,8 @@ function buildBreaks(days: CalendarDay[], start: number, end: number) {
     const inYear = days.slice(Math.max(i, start), Math.min(j + 1, end));
     if (j - i + 1 >= MIN_BREAK && inYear.some(isPto)) {
       breaks.push({
-        start: days[i].date,
-        end: days[j].date,
+        start: days[i]!.date,
+        end: days[j]!.date,
         length: inYear.length,
         earlier: Math.max(0, start - i),
         later: Math.max(0, j + 1 - end),

@@ -30,7 +30,7 @@ function MonthGrid({
   today: IsoDate;
   tabStop: IsoDate | null;
 }) {
-  const offset = (weekday(days[0].date) + 6) % 7;
+  const offset = (weekday(days[0]!.date) + 6) % 7;
   const head = offset > 0 ? before.slice(-offset) : NO_DAYS;
   const tail = after.slice(0, CELLS - offset - days.length);
   const cells = [...head, ...days, ...tail];
@@ -73,7 +73,7 @@ const HINT = "Kattints egy munkanapra, ha már kivetted szabinak.";
 
 function cellOf(event: SyntheticEvent) {
   const cell = (event.target as Element).closest<HTMLElement>("[data-date]");
-  const date = cell?.dataset.date;
+  const date = cell?.dataset["date"];
   return cell && date ? { cell, date } : null;
 }
 
@@ -96,7 +96,7 @@ export default function YearCalendar({
   const [focused, setFocused] = useState<IsoDate | null>(null);
   const months = useMemo(() => {
     const lists = Array.from({ length: 12 }, (): CalendarDay[] => []);
-    for (const d of days) lists[Number(d.date.slice(5, 7)) - 1].push(d);
+    for (const d of days) lists[Number(d.date.slice(5, 7)) - 1]!.push(d);
     return lists;
   }, [days]);
   const shown = active ? days.find((d) => d.date === active) : null;
