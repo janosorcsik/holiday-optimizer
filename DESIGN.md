@@ -43,6 +43,9 @@ them: `md` 8px for a 2px gap, `sm` 6px for a 4px gap.
 - Selected is stronger than hover, and a selected item doesn't react to hover:
   list rows get `bg-fill-strong`, segments get `bg-field` with a border.
 - Disabled is `opacity-50`. Invalid is `inset-ring-danger`.
+- Validate on submit, not while typing. Clear the error as soon as the value
+  changes. Only disable a submit button when there's nothing to submit.
+- Native widgets get flattened: no number spinners, left-aligned dates.
 - No opacity modifiers on colours in components. If you need a shade, make it
   a token.
 

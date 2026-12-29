@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { formatShort, weekday } from "../lib/date.js";
-import { buttonClass, fieldClass } from "./controls.js";
+import { buttonClass, dateFieldClass } from "./controls.js";
 import Icon from "./Icon.jsx";
 
 const DUPLICATE = "Ez a nap már szerepel a listában.";
@@ -10,11 +10,7 @@ const DUPLICATE = "Ez a nap már szerepel a listában.";
  */
 function DayList({ title, dates, year, check, onAdd, onRemove }) {
   const [date, setDate] = useState("");
-  let problem = null;
-  if (date && !date.startsWith(`${year}-`))
-    problem = `Csak ${year}-es dátum adható meg.`;
-  else if (date) problem = check(date);
-  const valid = date !== "" && !problem;
+  const [problem, setProblem] = useState(null);
   return (
     <div className="flex flex-col gap-3">
       <h3 className="text-sm font-semibold">{title}</h3>
@@ -43,7 +39,11 @@ function DayList({ title, dates, year, check, onAdd, onRemove }) {
         className="flex gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!valid) return;
+          const found = date.startsWith(`${year}-`)
+            ? check(date)
+            : `Csak ${year}-es dátum adható meg.`;
+          setProblem(found);
+          if (found) return;
           onAdd(date);
           setDate("");
         }}
@@ -55,10 +55,13 @@ function DayList({ title, dates, year, check, onAdd, onRemove }) {
           min={`${year}-01-01`}
           max={`${year}-12-31`}
           value={date}
-          onChange={(e) => setDate(e.target.value)}
-          className={`${fieldClass} min-w-0 flex-1`}
+          onChange={(e) => {
+            setDate(e.target.value);
+            setProblem(null);
+          }}
+          className={`${dateFieldClass} min-w-0 flex-1`}
         />
-        <button type="submit" disabled={!valid} className={buttonClass}>
+        <button type="submit" disabled={date === ""} className={buttonClass}>
           <Icon name="plus" />
           Hozzáadás
         </button>
