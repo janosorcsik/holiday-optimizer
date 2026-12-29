@@ -2,7 +2,11 @@ import { daysOfYear, weekday, type IsoDate } from "../lib/date";
 import { getHolidays } from "../data/hu/holidays";
 
 export type DayKind =
-  "workday" | "weekend" | "holiday" | "restDay" | "workingSaturday";
+  | "workday"
+  | "weekend"
+  | "holiday"
+  | "restDay"
+  | "workingSaturday";
 
 export interface CalendarDay {
   date: IsoDate;

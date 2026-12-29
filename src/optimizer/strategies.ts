@@ -17,7 +17,11 @@ export interface Strategy {
 }
 
 export type StrategyKey =
-  "balanced" | "longWeekends" | "miniBreaks" | "weekLong" | "extended";
+  | "balanced"
+  | "longWeekends"
+  | "miniBreaks"
+  | "weekLong"
+  | "extended";
 
 const LONG_WEEKEND: Phase = {
   min: 3,
